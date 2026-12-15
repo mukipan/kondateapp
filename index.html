@@ -1,0 +1,1997 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>家族の1週間献立ナビ Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'sans-serif'],
+                        rounded: ['"Zen Maru Gothic"', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FAF7F2',
+                        terracotta: { DEFAULT: '#E06D44', dark: '#C85A32', light: '#FDF0EB' },
+                        sage: { DEFAULT: '#5B8A72', dark: '#466E59', light: '#EEF5F1' },
+                        warmgray: '#4A443F'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #EFEAE1;
+            color: #4A443F;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .app-shell {
+            background-color: #FAF7F2;
+            min-height: 100vh;
+            box-shadow: 0 0 30px rgba(74, 68, 63, 0.08);
+        }
+        .modal-slide {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.5; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .checked-text {
+            text-decoration: line-through;
+            color: #9CA3AF;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="font-sans antialiased">
+
+<div class="app-shell max-w-[480px] mx-auto relative pb-24">
+
+    <!-- トースト通知（画面上部） -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 max-w-[440px] w-[90%] bg-warmgray/95 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl opacity-0 pointer-events-none transition-all duration-300 z-50 text-center">
+        通知メッセージ
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- TAB 1: 今週の献立                                      -->
+    <!-- ===================================================== -->
+    <div id="tab-plan" class="tab-view">
+        <!-- ヘッダー -->
+        <header class="bg-white/95 backdrop-blur-md sticky top-0 z-20 border-b border-orange-100 px-4 pt-3.5 pb-3">
+            <div class="flex items-center justify-between mb-2">
+                <div>
+                    <h1 class="font-rounded text-lg font-bold text-warmgray flex items-center gap-1.5">
+                        <span class="text-xl">🍳</span> 家族の1週間献立ナビ <span class="text-[10px] bg-terracotta text-white px-1.5 py-0.5 rounded-md">Pro</span>
+                    </h1>
+                    <p class="text-[11px] text-gray-500">大人2・5歳・2歳｜簡単40種・減塩・1.5万円以内</p>
+                </div>
+                <button onclick="generateWeeklyPlan(true)" class="bg-terracotta hover:bg-terracotta-dark active:scale-95 transition text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1">
+                    <span>✨</span> 自動作成
+                </button>
+            </div>
+
+            <!-- 予算・時間・栄養サマリー -->
+            <div class="bg-cream rounded-2xl p-3 border border-orange-100">
+                <div class="flex items-end justify-between mb-1">
+                    <span class="text-[11px] font-bold text-gray-600">今週の食材目安（米除く）</span>
+                    <div class="flex items-baseline gap-1">
+                        <span id="sum-cost" class="font-rounded text-lg font-bold text-terracotta">¥0</span>
+                        <span class="text-[11px] text-gray-500">/ ¥15,000</span>
+                    </div>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden mb-2">
+                    <div id="sum-bar" class="bg-sage h-1.5 rounded-full transition-all duration-500" style="width:0%"></div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] font-bold">
+                    <span id="sum-time" class="bg-white text-warmgray px-2 py-0.5 rounded-full border border-orange-100">⏱ 平均 0分</span>
+                    <span id="sum-fish" class="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">🐟 魚 0日</span>
+                    <span id="sum-salt" class="bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">🧂 塩分 0g</span>
+                    <span id="sum-remain" class="bg-sage-light text-sage-dark px-2 py-0.5 rounded-full">残 ¥0</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="px-4 pt-3.5 space-y-3.5">
+            <!-- 買い出しリストへの大きなボタン -->
+            <button onclick="switchTab('shopping')" class="w-full bg-gradient-to-r from-sage to-sage-dark text-white rounded-2xl p-3.5 shadow-md active:scale-[0.98] transition flex items-center justify-between">
+                <div class="flex items-center gap-3 text-left">
+                    <div class="bg-white/20 w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0">🛒</div>
+                    <div>
+                        <div class="font-rounded font-bold text-sm flex items-center gap-2">
+                            今週の買い出しリストを見る
+                            <span id="plan-shop-badge" class="bg-white text-sage-dark text-[11px] font-bold px-2 py-0.5 rounded-full">0品</span>
+                        </div>
+                        <p class="text-[11px] text-white/90">調味料除く・LINE共有＆手入力メモ対応</p>
+                    </div>
+                </div>
+                <span class="text-white/80 font-bold text-lg">›</span>
+            </button>
+
+            <!-- クイックバー：忙しい日トグル＆余り物状況 -->
+            <div class="bg-white rounded-2xl p-3 border border-orange-100 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-warmgray">⚡ 忙しい日（タップで超時短日に指定）</span>
+                    <button onclick="switchTab('settings')" class="text-[11px] text-terracotta font-bold underline">詳細設定</button>
+                </div>
+                <div id="quick-busy-bar" class="grid grid-cols-7 gap-1">
+                    <!-- JSで月〜日ボタン生成 -->
+                </div>
+                <div id="quick-status-badges" class="flex flex-wrap gap-1.5 pt-1 border-t border-gray-100 text-[10px]">
+                    <!-- 余り物やフィルター適用状況を表示 -->
+                </div>
+            </div>
+
+            <!-- 1週間の献立カード一覧 -->
+            <div class="flex items-center justify-between px-1">
+                <h2 class="font-rounded font-bold text-sm text-warmgray">📅 1週間の夕食献立（タップで作り方）</h2>
+                <button onclick="confirmCurrentWeekToHistory()" class="text-[11px] bg-orange-50 text-terracotta-dark font-bold px-2.5 py-1 rounded-lg border border-orange-200 active:scale-95">
+                    💾 履歴に保存
+                </button>
+            </div>
+            <div id="weekly-cards" class="space-y-3"></div>
+        </main>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- TAB 2: 買い出しリスト                                  -->
+    <!-- ===================================================== -->
+    <div id="tab-shopping" class="tab-view hidden">
+        <header class="bg-white/95 backdrop-blur-md sticky top-0 z-20 border-b border-orange-100 px-4 pt-3.5 pb-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="font-rounded text-lg font-bold text-warmgray flex items-center gap-1.5">
+                        <span>🛒</span> 今週の買い出しリスト
+                    </h2>
+                    <p class="text-[11px] text-gray-500">調味料・お米は除外しています</p>
+                </div>
+                <span id="shop-progress" class="text-xs font-bold bg-sage-light text-sage-dark px-2.5 py-1 rounded-full">0 / 0</span>
+            </div>
+
+            <!-- 共有・コピーボタン -->
+            <div class="flex gap-2">
+                <button onclick="copyShoppingText()" class="flex-1 bg-cream hover:bg-orange-50 text-warmgray border border-orange-200 font-bold text-xs py-2.5 rounded-xl active:scale-95 transition flex items-center justify-center gap-1">
+                    📋 テキストコピー
+                </button>
+                <button onclick="shareToLine()" class="flex-1 bg-[#06C755] hover:bg-[#05b34c] text-white font-bold text-xs py-2.5 rounded-xl active:scale-95 transition flex items-center justify-center gap-1 shadow-sm">
+                    💬 LINEで送る
+                </button>
+            </div>
+
+            <div class="flex items-center justify-between text-xs pt-0.5">
+                <label class="flex items-center gap-1.5 cursor-pointer text-gray-600 font-medium">
+                    <input type="checkbox" id="share-unchecked-only" checked class="accent-sage w-4 h-4 rounded">
+                    未購入のものだけ共有
+                </label>
+                <button onclick="resetShoppingChecks()" class="text-gray-400 hover:text-terracotta underline text-[11px]">
+                    チェックを全解除
+                </button>
+            </div>
+        </header>
+
+        <main class="px-4 pt-3.5 space-y-4">
+            <!-- 手入力追加フォーム＆ワンタップチップ -->
+            <div class="bg-white rounded-2xl p-3.5 border border-orange-100 shadow-sm space-y-2.5">
+                <div class="text-xs font-bold text-warmgray">📝 夕食以外の買い物・日用品を追加</div>
+                <form onsubmit="addCustomItem(event)" class="flex gap-2">
+                    <input id="custom-item-input" type="text" placeholder="例：牛乳 2本、おむつ Lサイズ" class="flex-1 bg-cream border border-orange-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-terracotta">
+                    <button type="submit" class="bg-terracotta text-white font-bold text-xs px-4 py-2 rounded-xl active:scale-95 shrink-0">追加</button>
+                </form>
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="quickAddCustom('牛乳 1本')" class="text-[11px] bg-cream hover:bg-orange-50 border border-orange-100 px-2.5 py-1 rounded-full text-gray-700">+ 牛乳</button>
+                    <button onclick="quickAddCustom('食パン 1斤')" class="text-[11px] bg-cream hover:bg-orange-50 border border-orange-100 px-2.5 py-1 rounded-full text-gray-700">+ 食パン</button>
+                    <button onclick="quickAddCustom('バナナ 1房')" class="text-[11px] bg-cream hover:bg-orange-50 border border-orange-100 px-2.5 py-1 rounded-full text-gray-700">+ バナナ</button>
+                    <button onclick="quickAddCustom('ヨーグルト 1個')" class="text-[11px] bg-cream hover:bg-orange-50 border border-orange-100 px-2.5 py-1 rounded-full text-gray-700">+ ヨーグルト</button>
+                    <button onclick="quickAddCustom('おむつ')" class="text-[11px] bg-cream hover:bg-orange-50 border border-orange-100 px-2.5 py-1 rounded-full text-gray-700">+ おむつ</button>
+                    <button onclick="quickAddCustom('ティッシュ')" class="text-[11px] bg-cream hover:bg-orange-50 border border-orange-100 px-2.5 py-1 rounded-full text-gray-700">+ ティッシュ</button>
+                </div>
+            </div>
+
+            <!-- 売り場別リスト -->
+            <div id="shopping-sections" class="space-y-3.5"></div>
+        </main>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- TAB 3: こだわり設定                                    -->
+    <!-- ===================================================== -->
+    <div id="tab-settings" class="tab-view hidden">
+        <header class="bg-white/95 backdrop-blur-md sticky top-0 z-20 border-b border-orange-100 px-4 py-3.5 flex items-center justify-between">
+            <div>
+                <h2 class="font-rounded text-lg font-bold text-warmgray">⚙️ こだわり設定</h2>
+                <p class="text-[11px] text-gray-500">設定を変えて「自動作成」すると献立に反映されます</p>
+            </div>
+            <button onclick="generateWeeklyPlan(true); switchTab('plan');" class="bg-terracotta text-white font-bold text-xs px-3 py-2 rounded-xl shadow-sm active:scale-95">
+                ✨ 反映して作成
+            </button>
+        </header>
+
+        <main class="px-4 pt-4 space-y-4">
+            <!-- 1. 自動作成オプション -->
+            <section class="bg-white rounded-2xl p-4 border border-orange-100 shadow-sm space-y-3">
+                <h3 class="font-rounded font-bold text-sm text-warmgray">🎯 自動作成オプション</h3>
+                <label class="flex items-center justify-between cursor-pointer">
+                    <div>
+                        <div class="text-xs font-bold text-warmgray">🔄 先週とかぶらないようにする</div>
+                        <div class="text-[11px] text-gray-500">直前の履歴にあるメニューを除外します</div>
+                    </div>
+                    <input type="checkbox" id="opt-avoid-last" onchange="toggleOption('avoidLastWeek')" class="w-5 h-5 accent-terracotta rounded">
+                </label>
+                <div class="border-t border-gray-100 pt-3">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <div>
+                            <div class="text-xs font-bold text-warmgray">⭐ お気に入りを優先して1〜2品入れる</div>
+                            <div class="text-[11px] text-gray-500">★登録した人気メニューを自動で組み込みます</div>
+                        </div>
+                        <input type="checkbox" id="opt-prefer-fav" onchange="toggleOption('preferFavorites')" class="w-5 h-5 accent-terracotta rounded">
+                    </label>
+                </div>
+            </section>
+
+            <!-- 2. 冷蔵庫の余り物 -->
+            <section class="bg-white rounded-2xl p-4 border border-orange-100 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-rounded font-bold text-sm text-warmgray">🥬 冷蔵庫の余り物（優先消費）</h3>
+                    <button onclick="clearLeftovers()" class="text-[11px] text-gray-400 underline">すべて解除</button>
+                </div>
+                <p class="text-[11px] text-gray-500">選んだ食材を使うレシピを優先的に組み込み、買い出しリストに「冷蔵庫にあり」表示をつけます。</p>
+                <div id="settings-leftovers" class="flex flex-wrap gap-1.5 pt-1"></div>
+            </section>
+
+            <!-- 3. 忙しい日設定 -->
+            <section class="bg-white rounded-2xl p-4 border border-orange-100 shadow-sm space-y-2.5">
+                <h3 class="font-rounded font-bold text-sm text-warmgray">⚡ 忙しい日（10分超時短・お惣菜OK）</h3>
+                <p class="text-[11px] text-gray-500">習い事や残業のある曜日を選ぶと、10分以内・丼・お惣菜活用メニューを割り当てます。</p>
+                <div id="settings-busy-days" class="grid grid-cols-7 gap-1.5 pt-1"></div>
+            </section>
+
+            <!-- 4. アレルギー除外 -->
+            <section class="bg-white rounded-2xl p-4 border border-orange-100 shadow-sm space-y-2.5">
+                <h3 class="font-rounded font-bold text-sm text-rose-700">⚠️ アレルギー除外</h3>
+                <p class="text-[11px] text-gray-500">チェックしたアレルゲンを含む献立を完全に除外します。</p>
+                <div id="settings-allergies" class="flex flex-wrap gap-1.5 pt-1"></div>
+            </section>
+
+            <!-- 5. 苦手食材除外 -->
+            <section class="bg-white rounded-2xl p-4 border border-orange-100 shadow-sm space-y-2.5">
+                <h3 class="font-rounded font-bold text-sm text-amber-700">🙅 苦手食材フィルター</h3>
+                <p class="text-[11px] text-gray-500">家族が苦手な食材を含む献立を候補から外します。</p>
+                <div id="settings-dislikes" class="flex flex-wrap gap-1.5 pt-1"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- TAB 4: お気に入り・履歴                                -->
+    <!-- ===================================================== -->
+    <div id="tab-favorites" class="tab-view hidden">
+        <header class="bg-white/95 backdrop-blur-md sticky top-0 z-20 border-b border-orange-100 px-4 py-3.5">
+            <h2 class="font-rounded text-lg font-bold text-warmgray">⭐ お気に入り・献立履歴</h2>
+            <p class="text-[11px] text-gray-500">よく食べたメニューの保存と過去4週間の履歴</p>
+        </header>
+
+        <main class="px-4 pt-4 space-y-5">
+            <!-- お気に入り一覧 -->
+            <section class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="font-rounded font-bold text-sm text-warmgray">★ お気に入りメニュー</h3>
+                    <span id="fav-count-label" class="text-xs text-gray-500 font-bold">0件</span>
+                </div>
+                <div id="favorites-list" class="space-y-2.5"></div>
+            </section>
+
+            <!-- 過去履歴（最大4週分） -->
+            <section class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="font-rounded font-bold text-sm text-warmgray">📜 過去の献立履歴（最大4週分）</h3>
+                    <button onclick="clearHistory()" class="text-[11px] text-gray-400 underline">履歴をクリア</button>
+                </div>
+                <div id="history-list" class="space-y-3"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- 画面下部 固定ナビゲーションバー（4タブ）                -->
+    <!-- ===================================================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white/95 backdrop-blur-md border-t border-orange-100 z-30 px-2 py-1.5 shadow-[0_-4px_15px_rgba(0,0,0,0.04)]">
+        <div class="grid grid-cols-4 gap-1">
+            <button onclick="switchTab('plan')" id="nav-plan" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-terracotta font-bold">
+                <span class="text-lg leading-none mb-0.5">📅</span>
+                <span class="text-[10px]">今週の献立</span>
+            </button>
+            <button onclick="switchTab('shopping')" id="nav-shopping" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-gray-400 font-medium">
+                <span class="text-lg leading-none mb-0.5">🛒</span>
+                <span class="text-[10px]">買い出し</span>
+            </button>
+            <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-gray-400 font-medium">
+                <span class="text-lg leading-none mb-0.5">⚙️</span>
+                <span class="text-[10px]">こだわり設定</span>
+            </button>
+            <button onclick="switchTab('favorites')" id="nav-favorites" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-gray-400 font-medium">
+                <span class="text-lg leading-none mb-0.5">⭐</span>
+                <span class="text-[10px]">お気に入り</span>
+            </button>
+        </div>
+    </nav>
+
+</div>
+
+<!-- ===================================================== -->
+<!-- レシピ詳細モーダル                                     -->
+<!-- ===================================================== -->
+<div id="recipe-modal" class="fixed inset-0 bg-black/50 z-40 hidden flex items-end sm:items-center justify-center">
+    <div class="modal-slide bg-cream w-full max-w-[480px] h-[92vh] sm:h-[86vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+        <div class="bg-white px-4 py-3.5 border-b border-orange-100 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2">
+                <span id="modal-badge" class="bg-terracotta text-white font-rounded font-bold text-xs px-2.5 py-1 rounded-lg">月曜日</span>
+                <span id="modal-meta" class="text-[11px] text-gray-500 font-medium">約15分 / ¥1,200</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="modal-fav-btn" class="w-9 h-9 rounded-full bg-amber-50 flex items-center justify-center text-lg">☆</button>
+                <button onclick="closeRecipeModal()" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 font-bold">✕</button>
+            </div>
+        </div>
+
+        <div id="modal-body" class="p-4 overflow-y-auto space-y-4 flex-1"></div>
+
+        <div id="modal-footer" class="bg-white px-4 py-3 border-t border-orange-100 flex gap-2 shrink-0"></div>
+    </div>
+</div>
+
+<script>
+// =========================================================================
+// 1. マスター定義＆40種類の完全レシピデータベース
+//    大人2人＋5歳＋2歳（約3.2人前換算）・調味料はseasoningsに分離
+// =========================================================================
+const DAYS = ['月', '火', '水', '木', '金', '土', '日'];
+const DAYS_FULL = ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日', '日曜日'];
+const BUDGET_LIMIT = 15000;
+
+const LEFTOVER_OPTIONS = [
+    '大根', 'キャベツ', '白菜', 'にんじん', '玉ねぎ', 'じゃがいも', 'もやし',
+    'ほうれん草', '小松菜', 'なす', 'きのこ', 'ピーマン', 'ブロッコリー',
+    '豚こま肉', '鶏もも肉', '鶏むね肉', 'ひき肉', '豆腐', '厚揚げ', '卵', 'ちくわ', 'ツナ缶', '鮭'
+];
+const ALLERGY_OPTIONS = ['卵', '乳', '小麦', 'えび・かに', '大豆', '魚介類'];
+const DISLIKE_OPTIONS = ['ピーマン', 'きのこ', 'なす', 'トマト', 'ブロッコリー', '青魚', 'ねぎ・玉ねぎ'];
+
+// 40種類のレシピデータ（肉12・魚10・卵豆腐8・超時短10）
+const RECIPES = [
+    // ==================== 肉メイン (12品) ====================
+    {
+        id: 'm01', title: '豚こま野菜炒め＆豆腐わかめみそ汁', mainCategory: '肉', isQuick: false,
+        price: 1180, cookTime: 15, salt: 2.0, calories: 560,
+        nutritionTags: ['ビタミンB1', 'ビタミンC', '食物繊維'],
+        kidTip: 'キャベツやにんじんは少し長めに炒めて柔らかく。2歳児用はキッチンバサミで豚肉を細かくカットすると食べやすいです。',
+        leftoverTags: ['豚こま肉', 'キャベツ', 'にんじん', 'もやし', 'ピーマン', '豆腐'],
+        excludeTags: ['大豆', 'ピーマン'],
+        ingredients: [
+            { name: '豚こま肉', amount: 300, unit: 'g', category: '肉・魚' },
+            { name: 'キャベツ', amount: 0.25, unit: '玉', category: '野菜' },
+            { name: 'にんじん', amount: 0.5, unit: '本', category: '野菜' },
+            { name: 'もやし', amount: 1, unit: '袋', category: '野菜' },
+            { name: 'ピーマン', amount: 2, unit: '個', category: '野菜' },
+            { name: '絹ごし豆腐', amount: 0.5, unit: '丁', category: '卵・豆腐・乳' },
+            { name: '乾燥わかめ', amount: 5, unit: 'g', category: 'その他・冷凍・惣菜' }
+        ],
+        seasonings: ['しょうゆ 大さじ1.5', '酒 大さじ1', '鶏がらスープの素 小さじ1', '味噌 大さじ2', 'だし汁 600ml'],
+        steps: [
+            'キャベツはざく切り、にんじんは短冊切り、ピーマンは細切りにします。',
+            'フライパンで豚こま肉を炒め、色が変わったら野菜ともやしを加えてしんなりするまで炒めます。',
+            'しょうゆ・酒・鶏がらスープの素で味を調えます。',
+            '鍋にだし汁・角切り豆腐・わかめを入れて温め、味噌を溶き入れます。'
+        ]
+    },
+    {
+        id: 'm02', title: '鶏もも照り焼き＆コールスロー', mainCategory: '肉', isQuick: false,
+        price: 1220, cookTime: 20, salt: 2.1, calories: 620,
+        nutritionTags: ['たんぱく質', 'ビタミンC', '子ども人気'],
+        kidTip: '鶏の皮が噛み切りにくい2歳児は皮を外して小さくカット。コールスローのキャベツはレンジ加熱すると甘くなります。',
+        leftoverTags: ['鶏もも肉', 'キャベツ'],
+        excludeTags: ['卵', '大豆'],
+        ingredients: [
+            { name: '鶏もも肉', amount: 450, unit: 'g', category: '肉・魚' },
+            { name: 'キャベツ', amount: 0.25, unit: '玉', category: '野菜' },
+            { name: 'コーン缶', amount: 1, unit: '缶', category: 'その他・冷凍・惣菜' }
+        ],
+        seasonings: ['しょうゆ 大さじ2', 'みりん 大さじ2', '酒 大さじ2', 'マヨネーズ 大さじ2', '酢 小さじ1'],
+        steps: [
+            '鶏もも肉にフォークで穴をあけ、皮目からフライパンでこんがり焼きます。',
+            '裏返してフタをし5分蒸し焼きにし、余分な油を拭いてしょうゆ・みりん・酒を絡めます。',
+            '千切りキャベツをレンジで1分半加熱して水気を絞り、コーン・マヨネーズ・酢で和えます。'
+        ]
+    },
+    {
+        id: 'm03', title: '豚肉と大根のこってり煮＆小松菜おひたし', mainCategory: '肉', isQuick: false,
+        price: 1200, cookTime: 25, salt: 2.1, calories: 550,
+        nutritionTags: ['カルシウム', '鉄分', '食物繊維'],
+        kidTip: '大根を1cm幅のいちょう切りにすると時短になり、幼児でも歯ぐきで潰せるほどトロトロになります。',
+        leftoverTags: ['豚こま肉', '大根', '小松菜'],
+        excludeTags: ['大豆'],
+        ingredients: [
+            { name: '豚こま肉', amount: 300, unit: 'g', category: '肉・魚' },
+            { name: '大根', amount: 0.5, unit: '本', category: '野菜' },
+            { name: '小松菜', amount: 1, unit: '束', category: '野菜' }
+        ],
+        seasonings: ['しょうゆ 大さじ2', 'みりん 大さじ2', '砂糖 大さじ1', '酒 大さじ2', 'かつお節 1袋'],
+        steps: [
+            '鍋で豚肉と1cm幅のいちょう切り大根を軽く炒めます。',
+            '水300mlと調味料を加えて落とし蓋をし、中火で15〜18分煮込みます。',
+            '3cm幅の小松菜をレンジで2分半加熱して水気を絞り、かつお節としょうゆ少々で和えます。'
+        ]
+    },
+    {
+        id: 'm04', title: '鶏むね肉のマヨポン焼き＆ブロッコリーサラダ', mainCategory: '肉', isQuick: false,
+        price: 1080, cookTime: 18, salt: 1.9, calories: 530,
+        nutritionTags: ['高たんぱく', '節約', 'ビタミンC'],
+        kidTip: 'マヨネーズと片栗粉を揉み込むことで鶏むね肉が驚くほどしっとり！2歳児もパサつかず食べられます。',
+        leftoverTags: ['鶏むね肉', 'ブロッコリー', '卵'],
+        excludeTags: ['卵', '大豆'],
+        ingredients: [
+            { name: '鶏むね肉', amount: 400, unit: 'g', category: '肉・魚' },
+            { name: 'ブロッコリー', amount: 1, unit: '株', category: '野菜' },
+            { name: '卵', amount: 2, unit: '個', category: '卵・豆腐・乳' }
+        ],
+        seasonings: ['マヨネーズ 大さじ3', 'ポン酢 大さじ2', '片栗粉 大さじ2'],
+        steps: [
+            '鶏むね肉を薄めのそぎ切りにし、ポリ袋でマヨネーズ大さじ1.5と片栗粉を揉み込みます。',
+            'フライパンで両面焼き色がつくまで焼き、ポン酢を回し入れてサッと絡めます。',
+            '小房のブロッコリーをレンジで2分半加熱し、刻んだゆで卵とマヨネーズで和えます。'
+        ]
+    },
+    {
+        id: 'm05', title: '豚バラ白菜のミルフィーユ蒸し＆卵スープ', mainCategory: '肉', isQuick: false,
+        price: 1250, cookTime: 20, salt: 1.8, calories: 540,
+        nutritionTags: ['減塩', '野菜たっぷり', 'たんぱく質'],
+        kidTip: '白菜の甘みがたっぷり出るので、幼児はポン酢をかけずにそのまま食べられて減塩になります。',
+        leftoverTags: ['白菜', '卵', 'きのこ'],
+        excludeTags: ['卵', 'きのこ'],
+        ingredients: [
+            { name: '豚バラ薄切り肉', amount: 300, unit: 'g', category: '肉・魚' },
+            { name: '白菜', amount: 0.25, unit: '株', category: '野菜' },
+            { name: 'えのき', amount: 1, unit: '袋', category: '野菜' },
+            { name: '卵', amount: 2, unit: '個', category: '卵・豆腐・乳' }
+        ],
+        seasonings: ['酒 大さじ2', 'ポン酢（大人用）適量', '鶏がらスープの素 小さじ2'],
+        steps: [
+            'フライパンにざく切りの白菜・豚肉・えのきを交互に重ねます。',
+            '酒と水大さじ3を回し入れてフタをし、中弱火で12分蒸し焼きにします。',
+            '鍋に水600mlと鶏がらスープの素を沸かし、溶き卵を回し入れてスープにします。'
+        ]
+    },
+    {
+        id: 'm06', title: 'ミートボールと野菜のトマト煮＆温野菜', mainCategory: '肉', isQuick: false,
+        price: 1280, cookTime: 20, salt: 2.0, calories: 580,
+        nutritionTags: ['リコピン', '鉄分', '子ども人気'],
+        kidTip: '市販の冷蔵ミートボールを使うと超簡単！トマトの酸味が強い場合は砂糖を少し足すと幼児が喜びます。',
+        leftoverTags: ['玉ねぎ', 'にんじん', 'きのこ', 'ブロッコリー'],
+        excludeTags: ['トマト', 'きのこ', 'ブロッコリー', 'ねぎ・玉ねぎ', '小麦'],
+        ingredients: [
+            { name: '冷蔵ミートボール', amount: 2, unit: '袋', category: 'その他・冷凍・惣菜' },
+            { name: 'カットトマト缶', amount: 1, unit: '缶', category: 'その他・冷凍・惣菜' },
+            { name: '玉ねぎ', amount: 1, unit: '個', category: '野菜' },
+            { name: 'にんじん', amount: 0.5, unit: '本', category: '野菜' },
+            { name: 'しめじ', amount: 1, unit: 'パック', category: '野菜' },
+            { name: 'ブロッコリー', amount: 0.5, unit: '株', category: '野菜' }
+        ],
+        seasonings: ['コンソメ 小さじ2', '砂糖 小さじ2', 'ケチャップ 大さじ1'],
+        steps: [
+            '薄切り玉ねぎ・いちょう切りにんじん・しめじを鍋で軽く炒めます。',
+            'トマト缶・水100ml・コンソメ・砂糖・ケチャップ・ミートボールを加えて10分煮込みます。',
+            '小房のブロッコリーをレンジで2分加熱して添えます。'
+        ]
+    },
+    {
+        id: 'm07', title: '鶏ひき肉のそぼろ豆腐あんかけ＆ほうれん草ナムル', mainCategory: '肉', isQuick: false,
+        price: 1050, cookTime: 18, salt: 1.9, calories: 490,
+        nutritionTags: ['鉄分', 'カルシウム', '食べやすい'],
+        kidTip: 'とろみのあるあんかけは2歳児でもスプーンですくいやすく、ごはんにかけて丼にしても絶品です。',
+        leftoverTags: ['ひき肉', '豆腐', 'ほうれん草', 'にんじん'],
+        excludeTags: ['大豆'],
+        ingredients: [
+            { name: '鶏ひき肉', amount: 250, unit: 'g', category: '肉・魚' },
+            { name: '絹ごし豆腐', amount: 1, unit: '丁', category: '卵・豆腐・乳' },
+            { name: 'にんじん', amount: 0.5, unit: '本', category: '野菜' },
+            { name: 'ほうれん草', amount: 1, unit: '束', category: '野菜' }
+        ],
+        seasonings: ['しょうゆ 大さじ1.5', 'みりん 大さじ1.5', '片栗粉 大さじ1', 'ごま油 小さじ1', '鶏がらスープの素 小さじ1'],
+        steps: [
+            'フライパンで鶏ひき肉とみじん切りにんじんを炒め、水200ml・しょうゆ・みりんを加えて3分煮ます。',
+            '角切り豆腐を加えて温め、水溶き片栗粉でとろみをつけます。',
+            '切ったほうれん草をレンジで2分加熱し、ごま油と鶏がらスープの素で和えます。'
+        ]
+    },
+    {
+        id: 'm08', title: '豚こま生姜焼き＆キャベツとわかめのみそ汁', mainCategory: '肉', isQuick: false,
+        price: 1180, cookTime: 15, salt: 2.1, calories: 590,
+        nutritionTags: ['ビタミンB1', '疲労回復', '時短'],
+        kidTip: '生姜はチューブ少々にして辛味を抑え、玉ねぎの甘みを引き出すと子どももパクパク食べます。',
+        leftoverTags: ['豚こま肉', '玉ねぎ', 'キャベツ'],
+        excludeTags: ['大豆', 'ねぎ・玉ねぎ'],
+        ingredients: [
+            { name: '豚こま肉', amount: 350, unit: 'g', category: '肉・魚' },
+            { name: '玉ねぎ', amount: 1, unit: '個', category: '野菜' },
+            { name: 'キャベツ', amount: 0.25, unit: '玉', category: '野菜' },
+            { name: '乾燥わかめ', amount: 5, unit: 'g', category: 'その他・冷凍・惣菜' }
+        ],
+        seasonings: ['しょうゆ 大さじ1.5', 'みりん 大さじ1.5', '酒 大さじ1.5', 'おろし生姜 小さじ1/2', '味噌 大さじ2'],
+        steps: [
+            'フライパンで薄切り玉ねぎと豚こま肉を炒めます。',
+            '火が通ったらしょうゆ・みりん・酒・生姜を加えてサッと煮絡めます。',
+            '千切りキャベツを添え、残りのキャベツとわかめでみそ汁を作ります。'
+        ]
+    },
+    {
+        id: 'm09', title: '鶏とじゃがいもの甘辛煮＆きゅうり酢の物', mainCategory: '肉', isQuick: false,
+        price: 1150, cookTime: 22, salt: 2.0, calories: 570,
+        nutritionTags: ['たんぱく質', 'ビタミンC', '和食'],
+        kidTip: 'じゃがいもはホクホクに煮崩れるくらいが幼児に人気。酢の物は砂糖を少し多めにしてマイルドに。',
+        leftoverTags: ['鶏もも肉', 'じゃがいも', 'にんじん'],
+        excludeTags: ['大豆'],
+        ingredients: [
+            { name: '鶏もも肉', amount: 350, unit: 'g', category: '肉・魚' },
+            { name: 'じゃがいも', amount: 3, unit: '個', category: '野菜' },
+            { name: 'にんじん', amount: 0.5, unit: '本', category: '野菜' },
+            { name: 'きゅうり', amount: 1, unit: '本', category: '野菜' },
+            { name: '乾燥わかめ', amount: 5, unit: 'g', category: 'その他・冷凍・惣菜' }
+        ],
+        seasonings: ['しょうゆ 大さじ2', 'みりん 大さじ2', '砂糖 大さじ1', '酢 大さじ1.5'],
+        steps: [
+            '鍋で一口大の鶏肉・じゃがいも・にんじんを炒め、水250mlとしょうゆ・みりん・砂糖で15分煮ます。',
+            '薄切りにして塩もみしたきゅうりと戻したわかめを、酢と砂糖少々で和えます。'
+        ]
+    },
+    {
+        id: 'm10', title: '豚肉となすの味噌炒め＆かきたま汁', mainCategory: '肉', isQuick: false,
+        price: 1220, cookTime: 18, salt: 2.1, calories: 580,
+        nutritionTags: ['ビタミンB1', '食物繊維', 'ごはんが進む'],
+        kidTip: 'なすは皮を縞目に剥くと2歳児でも口に残りにくく、トロトロになって食べやすくなります。',
+        leftoverTags: ['豚こま肉', 'なす', 'ピーマン', '卵'],
+        excludeTags: ['なす', 'ピーマン', '卵', '大豆'],
+        ingredients: [
+            { name: '豚こま肉', amount: 300, unit: 'g', category: '肉・魚' },
+            { name: 'なす', amount: 3, unit: '本', category: '野菜' },
+            { name: 'ピーマン', amount: 2, unit: '個', category: '野菜' },
+            { name: '卵', amount: 2, unit: '個', category: '卵・豆腐・乳' }
+        ],
+        seasonings: ['味噌 大さじ1.5', 'みりん 大さじ1.5', '砂糖 小さじ2', 'だし汁 600ml', 'しょうゆ 小さじ1'],
+        steps: [
+            '乱切りなすを少し多めの油で炒め、豚肉とピーマンを加えて炒め合わせます。',
+            '混ぜた味噌・みりん・砂糖を加えて全体に絡めます。',
+            'だし汁を沸かしてしょうゆで調え、溶き卵を流し入れてかきたま汁にします。'
+        ]
+    },
+    {
+        id: 'm11', title: '鶏むね肉のやわらか唐揚げ風（揚げ焼き）＆トマト', mainCategory: '肉', isQuick: false,
+        price: 1120, cookTime: 20, salt: 1.9, calories: 590,
+        nutritionTags: ['高たんぱく', '子ども大人気', '節約'],
+        kidTip: '少ない油で揚げ焼きにするのでヘルシー＆後片付けも楽。ミニトマトは2歳児用に必ず4等分にカットします。',
+        leftoverTags: ['鶏むね肉', 'キャベツ'],
+        excludeTags: ['トマト', '大豆'],
+        ingredients: [
+            { name: '鶏むね肉', amount: 450, unit: 'g', category: '肉・魚' },
+            { name: 'ミニトマト', amount: 1, unit: 'パック', category: '野菜' },
+            { name: 'キャベツ', amount: 0.25, unit: '玉', category: '野菜' }
+        ],
+        seasonings: ['しょうゆ 大さじ1.5', '酒 大さじ1', '片栗粉 大さじ3', 'サラダ油 大さじ3'],
+        steps: [
+            '一口大の鶏むね肉をポリ袋に入れ、しょうゆ・酒を揉み込み、片栗粉をまぶします。',
+            'フライパンに油を熱し、中火で両面カリッと揚げ焼きにします。',
+            '千切りキャベツとミニトマトを添えます。'
+        ]
+    },
+    {
+        id: 'm12', title: '豚肉ともやしのレンジ蒸し＆じゃがいもみそ汁', mainCategory: '肉', isQuick: false,
+        price: 980, cookTime: 15, salt: 1.8, calories: 510,
+        nutritionTags: ['超節約', '火を使わない主菜', '減塩'],
+        kidTip: 'レンジ調理で脂が落ちてさっぱり！子ども用はもやしを少し刻んであげると喉に引っかかりにくいです。',
+        leftoverTags: ['豚こま肉', 'もやし', 'じゃがいも', '玉ねぎ'],
+        excludeTags: ['大豆', 'ねぎ・玉ねぎ'],
+        ingredients: [
+            { name: '豚バラ薄切り肉', amount: 300, unit: 'g', category: '肉・魚' },
+            { name: 'もやし', amount: 2, unit: '袋', category: '野菜' },
+            { name: 'じゃがいも', amount: 2, unit: '個', category: '野菜' },
+            { name: '玉ねぎ', amount: 0.5, unit: '個', category: '野菜' }
+        ],
+        seasonings: ['酒 大さじ2', 'ポン酢またはごまだれ 適量', '味噌 大さじ2', 'だし汁 600ml'],
+        steps: [
+            '耐熱皿にもやしを広げ、豚肉を重ならないようにのせて酒を振り、ふんわりラップで600W 6分加熱します。',
+            '食べやすく切ったじゃがいもと玉ねぎをだし汁で煮て、味噌を溶き入れます。'
+        ]
+    },
+
+    // ==================== 魚メイン (10品) ====================
+    {
+        id: 'f01', title: '鮭のちゃんちゃん焼き風（フライパン）＆豆腐汁', mainCategory: '魚', isQuick: false,
+        price: 1450, cookTime: 20, salt: 2.1, calories: 550,
+        nutritionTags: ['DHA・EPA', 'ビタミンD', '野菜たっぷり'],
+        kidTip: '味噌バターの甘い風味で野菜もモリモリ食べられます。鮭の骨は盛り付け前にチェックして取り除きます。',
+        leftoverTags: ['鮭', 'キャベツ', 'にんじん', '玉ねぎ', 'きのこ', '豆腐'],
+        excludeTags: ['魚介類', '乳', 'きのこ', 'ねぎ・玉ねぎ', '大豆'],
+        ingredients: [
+            { name: '生鮭の切り身', amount: 3, unit: '切れ', category: '肉・魚' },
+            { name: 'キャベツ', amount: 0.25, unit: '玉', category: '野菜' },
+            { name: 'にんじん', amount: 0.5, unit: '本', category: '野菜' },
+            { name: '玉ねぎ', amount: 0.5, unit: '個', category: '野菜' },
+            { name: 'しめじ', amount: 1, unit: 'パック', category: '野菜' },
+            { name: '絹ごし豆腐', amount: 0.5, unit: '丁', category: '卵・豆腐・乳' }
+        ],
+        seasonings: ['味噌 大さじ2', 'みりん 大さじ2', '酒 大さじ1', 'バター 15g', 'だし汁 600ml'],
+        steps: [
+            'フライパンに鮭と切った野菜・しめじを並べ、混ぜた味噌・みりん・酒とバターをのせます。',
+            'フタをして中弱火で12分蒸し焼きにし、全体をほぐしながら混ぜます。',
+            'だし汁で豆腐を温め、すまし汁にします。'
+        ]
+    },
+    {
+        id: 'f02', title: 'さばの味噌煮（缶詰活用OK）＆ほうれん草胡麻和え', mainCategory: '魚', isQuick: false,
+        price: 1180, cookTime: 15, salt: 2.2, calories: 580,
+        nutritionTags: ['青魚・DHA', 'カルシウム', '鉄分'],
+        kidTip: 'さば味噌缶を使えば骨まで柔らかく2歳児も安心！味が濃いので煮汁を少し控えて身をほぐしてあげます。',
+        leftoverTags: ['ほうれん草', '大根'],
+        excludeTags: ['魚介類', '青魚', '大豆'],
+        ingredients: [
+            { name: 'さば味噌煮缶', amount: 2, unit: '缶', category: 'その他・冷凍・惣菜' },
+            { name: 'ほうれん草', amount: 1, unit: '束', category: '野菜' },
+            { name: '大根', amount: 0.25, unit: '本', category: '野菜' }
+        ],
+        seasonings: ['すりごま 大さじ1.5', 'しょうゆ 小さじ1', '砂糖 小さじ1', '味噌 大さじ1.5'],
+        steps: [
+            'さば味噌煮缶を耐熱皿か鍋に移して温めます（お好みで長ねぎを添えても◎）。',
+            '切ったほうれん草をレンジで2分半加熱して水気を絞り、すりごま・しょうゆ・砂糖で和えます。',
+            'いちょう切り大根をだし汁で煮て、みそ汁にします。'
+        ]
+    },
+    {
+        id: 'f03', title: 'ぶりの照り焼き＆じゃがいも玉ねぎみそ汁', mainCategory: '魚', isQuick: false,
+        price: 1480, cookTime: 20, salt: 2.1, calories: 590,
+        nutritionTags: ['DHA・EPA', '鉄分', 'ビタミンD'],
+        kidTip: 'ぶりに薄く小麦粉をまぶすとふっくら仕上がり、少ないタレでも味が絡むので減塩になります。',
+        leftoverTags: ['じゃがいも', '玉ねぎ', '小松菜'],
+        excludeTags: ['魚介類', '小麦', '大豆', 'ねぎ・玉ねぎ'],
+        ingredients: [
+            { name: 'ぶりの切り身', amount: 3, unit: '切れ', category: '肉・魚' },
+            { name: 'じゃがいも', amount: 2, unit: '個', category: '野菜' },
+            { name: '玉ねぎ', amount: 0.5, unit: '個', category: '野菜' },
+            { name: '小松菜', amount: 1, unit: '束', category: '野菜' }
+        ],
+        seasonings: ['小麦粉 大さじ1', 'しょうゆ 大さじ1.5', 'みりん 大さじ1.5', '酒 大さじ1.5', '味噌 大さじ2'],
+        steps: [
+            'ぶりに小麦粉を薄くまぶしてフライパンで両面焼き、しょうゆ・みりん・酒を煮絡めます。',
+            '小松菜をレンジで2分加熱しておひたしにします。',
+            'じゃがいもと玉ねぎをだし汁で柔らかく煮て、味噌を溶き入れます。'
+        ]
+    },
+    {
+        id: 'f04', title: 'たらと野菜のホイル蒸し＆かぼちゃレンジ煮', mainCategory: '魚', isQuick: false,
+        price: 1380, cookTime: 20, salt: 1.8, calories: 480,
+        nutritionTags: ['低脂質', '減塩', 'βカロテン'],
+        kidTip: '白身魚のたらはクセがなく幼児に最適。ホイル蒸しなら油も少なく消化に優しい夕食になります。',
+        leftoverTags: ['きのこ', '玉ねぎ', 'にんじん'],
+        excludeTags: ['魚介類', '乳', 'きのこ', 'ねぎ・玉ねぎ'],
+        ingredients: [
+            { name: '生たらの切り身', amount: 3, unit: '切れ', category: '肉・魚' },
+            { name: 'しめじ', amount: 1, unit: 'パック', category: '野菜' },
+            { name: '玉ねぎ', amount: 0.5, unit: '個', category: '野菜' },
+            { name: 'にんじん', amount: 0.5, unit: '本', category: '野菜' },
+            { name: 'かぼちゃ', amount: 0.25, unit: '個', category: '野菜' }
+        ],
+        seasonings: ['酒 大さじ1.5', 'バター 10g', 'しょうゆ 小さじ1', '砂糖 小さじ2'],
+        steps: [
+            'ホイルに薄切り玉ねぎ・にんじん・たら・しめじをのせ、酒とバターをのせて包み、フライパンに水100mlを入れて12分蒸します。',
+            '一口大のかぼちゃを耐熱容器に入れ、水大さじ3・砂糖・しょうゆ少々でラップし600W 5分加熱します。'
+        ]
+    },
+    {
+        id: 'f05', title: '鮭のクリームシチュー＆ブロッコリー添え', mainCategory: '魚', isQuick: false,
+        price: 1520, cookTime: 25, salt: 2.0, calories: 600,
+        nutritionTags: ['カルシウム', 'DHA・EPA', '子ども大人気'],
+        kidTip: '牛乳ベースで塩分控えめでもコクたっぷり。2歳・5歳ともに完食率抜群のメニューです。',
+        leftoverTags: ['鮭', 'じゃがいも', 'にんじん', '玉ねぎ', 'ブロッコリー'],
+        excludeTags: ['魚介類', '乳', '小麦', 'ブロッコリー', 'ねぎ・玉ねぎ'],
+        ingredients: [
+            { name: '生鮭の切り身', amount: 3, unit: '切れ', category: '肉・魚' },
+            { name: 'じゃがいも', amount: 2, unit: '個', category: '野菜' },
+            { name: 'にんじん', amount: 1, unit: '本', category: '野菜' },
+            { name: '玉ねぎ', amount: 1, unit: '個', category: '野菜' },
+            { name: 'ブロッコリー', amount: 0.5, unit: '株', category: '野菜' },
+            { name: '牛乳', amount: 300, unit: 'ml', category: '卵・豆腐・乳' },
+            { name: 'シチュールウ', amount: 0.5, unit: '箱', category: 'その他・冷凍・惣菜' }
+        ],
+        seasonings: ['サラダ油 大さじ1'],
+        steps: [
+            '鍋で一口大の鮭と野菜を炒め、水400mlを加えて柔らかくなるまで12分煮ます。',
+            '火を止めてシチュールウを溶かし、牛乳とレンジ加熱したブロッコリーを加えて5分とろみが出るまで煮ます。'
+        ]
+    },
+    {
+        id: 'f06', title: 'あじの塩焼き＆具だくさん豚汁', mainCategory: '魚', isQuick: false,
+        price: 1420, cookTime: 25, salt: 2.2, calories: 560,
+        nutritionTags: ['青魚・DHA', '根菜たっぷり', '腸活'],
+        kidTip: 'あじの干物を使う場合は塩分があるため、豚汁の味噌を少し控えめにしてバランスを取ります。',
+        leftoverTags: ['豚こま肉', '大根', 'にんじん', 'じゃがいも'],
+        excludeTags: ['魚介類', '青魚', '大豆'],
+        ingredients: [
+            { name: 'あじの開き（または切り身）', amount: 3, unit: '枚', category: '肉・魚' },
+            { name: '豚こま肉', amount: 150, unit: 'g', category: '肉・魚' },
+            { name: '大根', amount: 0.25, unit: '本', category: '野菜' },
+            { name: 'にんじん', amount: 0.5, unit: '本', category: '野菜' },
+            { name: 'じゃがいも', amount: 2, unit: '個', category: '野菜' }
+        ],
+        seasonings: ['味噌 大さじ2.5', 'だし汁 800ml'],
+        steps: [
+            'あじをグリルまたはフライパン（クッキングシート使用）で両面こんがり焼きます。',
+            '鍋で豚肉と食べやすく切った根菜を炒め、だし汁で15分煮て味噌を溶き入れます。'
+        ]
+    },
+    {
+        id: 'f07', title: 'さわらの西京焼き風＆小松菜とツナの和え物', mainCategory: '魚', isQuick: false,
+        price: 1450, cookTime: 20, salt: 2.0, calories: 530,
+        nutritionTags: ['たんぱく質', '鉄分', 'カルシウム'],
+        kidTip: 'さわらは身が柔らかく骨も少ないため幼児に大人気！焦げやすいので弱めの中火で焼きます。',
+        leftoverTags: ['小松菜', 'ツナ缶'],
+        excludeTags: ['魚介類', '大豆'],
+        ingredients: [
+            { name: 'さわらの切り身', amount: 3, unit: '切れ', category: '肉・魚' },
+            { name: '小松菜', amount: 1, unit: '束', category: '野菜' },
+            { name: 'ツナ缶', amount: 1, unit: '缶', category: 'その他・冷凍・惣菜' }
+        ],
+        seasonings: ['味噌 大さじ2', 'みりん 大さじ2', '砂糖 小さじ1', 'しょうゆ 小さじ1'],
+        steps: [
+            'さわらに混ぜた味噌・みりん・砂糖を塗り、クッキングシートを敷いたフライパンで弱めの中火で両面焼きます。',
+            '切った小松菜をレンジで2分半加熱して水気を絞り、ツナとしょうゆ少々で和えます。'
+        ]
+    },
+    {
+        id: 'f08', title: 'さば缶とキャベツのトマト煮＆卵スープ', mainCategory: '魚', isQuick: false,
+        price: 1120, cookTime: 18, salt: 1.9, calories: 540,
+        nutritionTags: ['青魚・DHA', 'リコピン', '節約'],
+        kidTip: 'さば水煮缶＋トマト缶で臭みが消え、魚が苦手な5歳児も食べやすい洋風おかずになります。',
+        leftoverTags: ['キャベツ', '玉ねぎ', '卵'],
+        excludeTags: ['魚介類', '青魚', 'トマト', '卵', 'ねぎ・玉ねぎ'],
+        ingredients: [
+            { name: 'さば水煮缶', amount: 2, unit: '缶', category: 'その他・冷凍・惣菜' },
+            { name: 'カットトマト缶', amount: 1, unit: '缶', category: 'その他・冷凍・惣菜' },
+            { name: 'キャベツ', amount: 0.25, unit: '玉', category: '野菜' },
+            { name: '玉ねぎ', amount: 0.5, unit: '個', category: '野菜' },
+            { name: '卵', amount: 2, unit: '個', category: '卵・豆腐・乳' }
+        ],
+        seasonings: ['コンソメ 小さじ2', '砂糖 小さじ1'],
+        steps: [
+            '鍋にざく切りキャベツ・薄切り玉ねぎ・さば缶（汁ごと）・トマト缶・コンソメ・砂糖を入れて10分煮ます。',
+            '別の鍋に水600mlとコンソメ少々を沸かし、溶き卵を流し入れます。'
+        ]
+    },
+    {
+        id: 'f09', title: 'ししゃもと野菜の和風あんかけ＆豆腐みそ汁', mainCategory: '魚', isQuick: false,
+        price: 1150, cookTime: 18, salt: 2.0, calories: 490,
+        nutritionTags: ['カルシウムたっぷり', '鉄分', '節約'],
+        kidTip: 'ししゃもは頭から丸ごとカルシウム補給！2歳児には頭と尾を外して半分に切ってあげると食べやすいです。',
+        leftoverTags: ['にんじん', '玉ねぎ', 'ピーマン', '豆腐'],
+        excludeTags: ['魚介類', 'ピーマン', 'ねぎ・玉ねぎ', '大豆'],
+        ingredients: [
+            { name: '子持ちししゃも', amount: 12, unit: '尾', category: '肉・魚' },
+            { name: 'にんじん', amount: 0.5, unit: '本', category: '野菜' },
+            { name: '玉ねぎ', amount: 0.5, unit: '個', category: '野菜' },
+            { name: 'ピーマン', amount: 2, unit: '個', category: '野菜' },
+            { name: '絹ごし豆腐', amount: 0.5, unit: '丁', category: '卵・豆腐・乳' }
+        ],
+        seasonings: ['めんつゆ 大さじ2', '片栗粉 大さじ1', '味噌 大さじ2'],
+        steps: [
+            'ししゃもをフライパンでこんがり焼き、皿に盛ります。',
+            '細切りの野菜を炒め、水150mlとめんつゆで煮て水溶き片栗粉でとろみをつけ、ししゃもにかけます。',
+            'だし汁で豆腐のみそ汁を作ります。'
+        ]
+    },
+    {
+        id: 'f10', title: '鮭のムニエルバター醤油＆コーンポタージュ', mainCategory: '魚', isQuick: false,
+        price: 1420, cookTime: 18, salt: 1.9, calories: 570,
+        nutritionTags: ['DHA・EPA', 'カルシウム', '子ども人気'],
+        kidTip: 'バターの香ばしさが子どもに大好評！仕上げのしょうゆは香りづけ程度にして減塩します。',
+        leftoverTags: ['鮭', 'きのこ', 'ブロッコリー'],
+        excludeTags: ['魚介類', '乳', '小麦', 'きのこ', 'ブロッコリー', '大豆'],
+        ingredients: [
+            { name: '生鮭の切り身', amount: 3, unit: '切れ', category: '肉・魚' },
+            { name: 'しめじ', amount: 1, unit: 'パック', category: '野菜' },
+            { name: 'ブロッコリー', amount: 0.5, unit: '株', category: '野菜' },
+            { name: 'コーン缶', amount: 1, unit: '缶', category: 'その他・冷凍・惣菜' },
+            { name: '牛乳', amount: 300, unit: 'ml', category: '卵・豆腐・乳' }
+        ],
+        seasonings: ['小麦粉 大さじ1.5', 'バター 15g', 'しょうゆ 小さじ1.5', 'コンソメ 小さじ1.5'],
+        steps: [
+            '鮭に小麦粉をまぶし、フライパンにバターを溶かしてしめじと一緒に両面焼き、仕上げにしょうゆを絡めます。',
+            'レンジ加熱したブロッコリーを添えます。',
+            '小鍋にコーン缶・牛乳・水100ml・コンソメを入れて温めます。'
+        ]
+    },
+
+    // ==================== 卵・豆腐・大豆メイン (8品) ====================
+    {
+        id: 't01', title: 'ふんわりカニ玉あんかけ＆もやしナムル', mainCategory: '卵・豆腐', isQuick: false,
+        price: 980, cookTime: 15, salt: 2.0, calories: 510,
+        nutritionTags: ['たんぱく質', '節約', '時短'],
+        kidTip: '甘酢あんをかけると2歳児でも飲み込みやすく、ごはんにのせて天津飯風にしても大喜びします。',
+        leftoverTags: ['卵', 'もやし', 'にんじん'],
+        excludeTags: ['卵', 'えび・かに', '大豆'],
+        ingredients: [
+            { name: '卵', amount: 5, unit: '個', category: '卵・豆腐・乳' },
+            { name: 'かに風味かまぼこ', amount: 1, unit: 'パック', category: '肉・魚' },
+            { name: 'もやし', amount: 1, unit: '袋', category: '野菜' },
+            { name: 'にんじん', amount: 0.5, unit: '本', category: '野菜' }
+        ],
+        seasonings: ['しょうゆ 大さじ1', '酢 大さじ1', '砂糖 大さじ1', '片栗粉 大さじ1', 'ごま油 小さじ1'],
+        steps: [
+            '溶き卵にほぐしたかにかまを混ぜ、フライパンでふんわり焼いて皿に盛ります。',
+            '同じフライパンに水150ml・しょうゆ・酢・砂糖・片栗粉を入れてとろみをつけ、卵にかけます。',
+            'もやしと細切りにんじんをレンジで3分加熱し、ごま油と塩少々で和えます。'
+        ]
+    },
+    {
+        id: 't02', title: '子ども甘口麻婆豆腐＆きゅうりサラダ', mainCategory: '卵・豆腐', isQuick: false,
+        price: 1080, cookTime: 18, salt: 2.0, calories: 540,
+        nutritionTags: ['カルシウム', '鉄分', '取り分けOK'],
+        kidTip: '豆板醤を入れず味噌ベースで甘口に仕上げます。大人だけ食べる直前にラー油を後がけすれば全員満足！',
+        leftoverTags: ['豆腐', 'ひき肉'],
+        excludeTags: ['大豆', 'ねぎ・玉ねぎ'],
+        ingredients: [
+            { name: '絹ごし豆腐', amount: 2, unit: '丁', category: '卵・豆腐・乳' },
+            { name: '豚ひき肉', amount: 200, unit: 'g', category: '肉・魚' },
+            { name: '長ねぎ', amount: 0.5, unit: '本', category: '野菜' },
+            { name: 'きゅうり', amount: 1, unit: '本', category: '野菜' }
+        ],
+        seasonings: ['味噌 大さじ1.5', 'しょうゆ 大さじ1', '砂糖 小さじ1', '鶏がらスープの素 小さじ1', '片栗粉 大さじ1', 'ラー油（大人用）'],
+        steps: [
+            'フライパンで豚ひき肉とみじん切り長ねぎを炒めます。',
+            '水200ml・味噌・しょうゆ・砂糖・鶏がらスープの素と角切り豆腐を入れて5分煮て、水溶き片栗粉でとろみをつけます。',
+            '薄切りきゅうりにごま油と塩少々を和えます。'
+        ]
+    },
+    {
+        id: 't03', title: '厚揚げと豚肉のオイスター炒め＆わかめスープ', mainCategory: '卵・豆腐', isQuick: false,
+        price: 1120, cookTime: 15, salt: 2.0, calories: 580,
+        nutritionTags: ['カルシウム豊富', '鉄分', 'ボリューム満点'],
+        kidTip: '厚揚げは食べ応えがありつつ柔らかいので幼児にもぴったり。小松菜の茎は細かめに切ります。',
+        leftoverTags: ['厚揚げ', '豚こま肉', '小松菜'],
+        excludeTags: ['大豆'],
+        ingredients: [
+            { name: '厚揚げ', amount: 2, unit: '枚', category: '卵・豆腐・乳' },
+            { name: '豚こま肉', amount: 200, unit: 'g', category: '肉・魚' },
+            { name: '小松菜', amount: 1, unit: '束', category: '野菜' },
+            { name: '乾燥わかめ', amount: 5, unit: 'g', category: 'その他・冷凍・惣菜' }
+        ],
+        seasonings: ['オイスターソース 大さじ1.5', '酒 大さじ1', 'しょうゆ 小さじ1', '鶏がらスープの素 小さじ1.5'],
+        steps: [
+            'フライパンで豚肉と一口大の厚揚げを炒め、3cm幅の小松菜を加えます。',
+            'オイスターソース・酒・しょうゆを回し入れて全体を炒め合わせます。',
+            '水600mlに鶏がらスープの素とわかめを入れてスープにします。'
+        ]
+    },
+    {
+        id: 't04', title: 'ふわふわ豆腐ハンバーグ＆温野菜', mainCategory: '卵・豆腐', isQuick: false,
+        price: 1180, cookTime: 25, salt: 1.9, calories: 550,
+        nutritionTags: ['鉄分', 'カルシウム', '子ども大人気'],
+        kidTip: '豆腐を混ぜることで冷めてもふわふわ！2歳児の手づかみ食べやフォーク練習にも最適です。',
+        leftoverTags: ['豆腐', 'ひき肉', '玉ねぎ', 'ブロッコリー'],
+        excludeTags: ['大豆', '卵', '小麦', 'ブロッコリー', 'ねぎ・玉ねぎ'],
+        ingredients: [
+            { name: '合いびき肉', amount: 300, unit: 'g', category: '肉・魚' },
+            { name: '木綿豆腐', amount: 0.5, unit: '丁', category: '卵・豆腐・乳' },
+            { name: '玉ねぎ', amount: 0.5, unit: '個', category: '野菜' },
+            { name: '卵', amount: 1, unit: '個', category: '卵・豆腐・乳' },
+            { name: 'ブロッコリー', amount: 0.5, unit: '株', category: '野菜' }
+        ],
+        seasonings: ['パン粉 大さじ3', 'しょうゆ 大さじ1.5', 'みりん 大さじ1.5'],
+        steps: [
+            'ボウルにひき肉・豆腐・みじん切り玉ねぎ・卵・パン粉を混ぜて小判型に成形します。',
+            'フライパンで両面焼き色をつけ、フタをして5分蒸し焼きにし、しょうゆ・みりんを絡めます。',
+            '小房のブロッコリーをレンジで2分加熱して添えます。'
+        ]
+    },
+    {
+        id: 't05', title: 'ニラ玉とわかめスープ＆ちくわきゅうり', mainCategory: '卵・豆腐', isQuick: false,
+        price: 920, cookTime: 15, salt: 1.9, calories: 470,
+        nutritionTags: ['超節約', '鉄分', 'ビタミンA'],
+        kidTip: 'ニラは2歳児が噛み切りにくいので1〜2cmと短めに切ると食べやすいです。ちくわは縦半分にカット。',
+        leftoverTags: ['卵', 'ちくわ', 'もやし'],
+        excludeTags: ['卵', '魚介類'],
+        ingredients: [
+            { name: '卵', amount: 5, unit: '個', category: '卵・豆腐・乳' },
+            { name: 'ニラ', amount: 1, unit: '束', category: '野菜' },
+            { name: 'もやし', amount: 1, unit: '袋', category: '野菜' },
+            { name: 'ちくわ', amount: 4, unit: '本', category: '肉・魚' },
+            { name: 'きゅうり', amount: 1, unit: '本', category: '野菜' },
+            { name: '乾燥わかめ', amount: 5, unit: 'g', category: 'その他・冷凍・惣菜' }
+        ],
+        seasonings: ['鶏がらスープの素 小さじ2.5', 'ごま油 大さじ1', 'しょうゆ 小さじ1'],
+        steps: [
+            'フライパンで短く切ったニラともやしを炒め、溶き卵を加えて大きく混ぜて半熟で火を止めます。',
+            'きゅうりを細切りにしてちくわに詰め、食べやすく切ります。',
+            '水600mlに鶏がらスープの素とわかめを入れてスープにします。'
+        ]
+    },
+    {
+        id: 't06', title: '煮るだけ！とろとろ親子煮＆大根みそ汁', mainCategory: '卵・豆腐', isQuick: false,
+        price: 1120, cookTime: 15, salt: 2.1, calories: 560,
+        nutritionTags: ['たんぱく質', '時短', '洗い物少ない'],
+        kidTip: '2歳児用の卵はしっかり火を通すため、大人分を取り出した後に子ども分だけさらに30秒加熱すると安心。',
+        leftoverTags: ['鶏もも肉', '卵', '玉ねぎ', '大根'],
+        excludeTags: ['卵', '大豆', 'ねぎ・玉ねぎ'],
+        ingredients: [
+            { name: '鶏もも肉', amount: 300, unit: 'g', category: '肉・魚' },
+            { name: '卵', amount: 4, unit: '個', category: '卵・豆腐・乳' },
+            { name: '玉ねぎ', amount: 1, unit: '個', category: '野菜' },
+            { name: '大根', amount: 0.25, unit: '本', category: '野菜' }
+        ],
+        seasonings: ['めんつゆ 大さじ3', '味噌 大さじ2', 'だし汁 600ml'],
+        steps: [
+            'フライパンに水150ml・めんつゆ・薄切り玉ねぎ・小さめ一口大の鶏肉を入れて7分煮ます。',
+            '溶き卵を2回に分けて回し入れ、フタをして好みの硬さに仕上げます。',
+            'いちょう切り大根をだし汁で煮て、みそ汁にします。'
+        ]
+    },
+    {
+        id: 't07', title: '高野豆腐と鶏肉の含め煮＆ほうれん草おひたし', mainCategory: '卵・豆腐', isQuick: false,
+        price: 1050, cookTime: 20, salt: 1.9, calories: 480,
+        nutritionTags: ['カルシウム抜群', '鉄分', '和食'],
+        kidTip: '出汁をたっぷり吸った高野豆腐は幼児の鉄分・カルシウム補給に最強！小さめ一口大に切ります。',
+        leftoverTags: ['鶏もも肉', 'にんじん', 'ほうれん草'],
+        excludeTags: ['大豆'],
+        ingredients: [
+            { name: '高野豆腐', amount: 4, unit: '枚', category: 'その他・冷凍・惣菜' },
+            { name: '鶏もも肉', amount: 250, unit: 'g', category: '肉・魚' },
+            { name: 'にんじん', amount: 0.5, unit: '本', category: '野菜' },
+            { name: 'ほうれん草', amount: 1, unit: '束', category: '野菜' }
+        ],
+        seasonings: ['だし汁 400ml', 'しょうゆ 大さじ1.5', 'みりん 大さじ2', '砂糖 大さじ1'],
+        steps: [
+            '戻して一口大に切った高野豆腐・鶏肉・にんじんを鍋に入れ、だし汁と調味料で15分煮含めます。',
+            '切ったほうれん草をレンジで2分加熱して水気を絞り、しょうゆ少々で和えます。'
+        ]
+    },
+    {
+        id: 't08', title: '厚揚げと小松菜の煮浸し＆しめじ卵スープ', mainCategory: '卵・豆腐', isQuick: false,
+        price: 940, cookTime: 15, salt: 1.8, calories: 460,
+        nutritionTags: ['カルシウム', '超節約', '減塩'],
+        kidTip: 'めんつゆベースで失敗なし。厚揚げの油抜きはお湯をかけるだけでOKです。',
+        leftoverTags: ['厚揚げ', '小松菜', 'きのこ', '卵'],
+        excludeTags: ['大豆', 'きのこ', '卵'],
+        ingredients: [
+            { name: '厚揚げ', amount: 2, unit: '枚', category: '卵・豆腐・乳' },
+            { name: '小松菜', amount: 1, unit: '束', category: '野菜' },
+            { name: 'しめじ', amount: 1, unit: 'パック', category: '野菜' },
+            { name: '卵', amount: 2, unit: '個', category: '卵・豆腐・乳' }
+        ],
+        seasonings: ['めんつゆ 大さじ3', 'だし汁 600ml', 'しょうゆ 小さじ1'],
+        steps: [
+            'フライパンに水200mlとめんつゆを煮立て、一口大の厚揚げと切った小松菜を入れて5〜6分煮ます。',
+            '鍋にだし汁としめじを入れて煮立て、溶き卵を回し入れます。'
+        ]
+    },
+
+    // ==================== ⚡10分超時短・丼・お惣菜活用 (10品) ====================
+    {
+        id: 'q01', title: '⚡10分！豚こまスピード豚丼＆即席みそ汁', mainCategory: '超時短', isQuick: true,
+        price: 1020, cookTime: 10, salt: 2.0, calories: 590,
+        nutritionTags: ['10分時短', 'ビタミンB1', '洗い物少ない'],
+        kidTip: '玉ねぎを薄切りにすると3分でトロトロに。つゆを少し減らして盛り付けると幼児でも減塩になります。',
+        leftoverTags: ['豚こま肉', '玉ねぎ'],
+        excludeTags: ['大豆', 'ねぎ・玉ねぎ'],
+        ingredients: [
+            { name: '豚こま肉', amount: 300, unit: 'g', category: '肉・魚' },
+            { name: '玉ねぎ', amount: 1, unit: '個', category: '野菜' },
+            { name: '即席みそ汁（パック）', amount: 4, unit: '食', category: 'その他・冷凍・惣菜' }
+        ],
+        seasonings: ['しょうゆ 大さじ2', 'みりん 大さじ2', '砂糖 大さじ1'],
+        steps: [
+            'フライパンに水150mlと調味料・薄切り玉ねぎを入れて3分煮ます。',
+            '豚こま肉を加えて火が通るまで3〜4分煮たら、ごはんにのせます。',
+            'お湯を注いで即席みそ汁を添えて完成！'
+        ]
+    },
+    {
+        id: 'q02', title: '⚡冷凍うどん！具だくさんきつねうどん＆ちくわきゅうり', mainCategory: '超時短', isQuick: true,
+        price: 960, cookTime: 10, salt: 2.2, calories: 520,
+        nutritionTags: ['10分時短', '子ども大人気', '洗い物少ない'],
+        kidTip: 'うどんはキッチンバサミで短くカット。汁は全部飲まず具を中心に食べると塩分控えめになります。',
+        leftoverTags: ['ほうれん草', 'ちくわ'],
+        excludeTags: ['小麦', '大豆', '魚介類'],
+        ingredients: [
+            { name: '冷凍うどん', amount: 3, unit: '玉', category: 'その他・冷凍・惣菜' },
+            { name: '味付け油揚げ', amount: 4, unit: '枚', category: '卵・豆腐・乳' },
+            { name: 'ほうれん草', amount: 0.5, unit: '束', category: '野菜' },
+            { name: 'ちくわ', amount: 4, unit: '本', category: '肉・魚' },
+            { name: 'きゅうり', amount: 1, unit: '本', category: '野菜' }
+        ],
+        seasonings: ['めんつゆ 大さじ5'],
+        steps: [
+            '鍋に水900mlとめんつゆを沸かし、冷凍うどんと切ったほうれん草を入れて3分煮ます。',
+            '器に盛り、味付け油揚げをのせます。',
+            'ちくわにきゅうりを詰めてカットして添えます。'
+        ]
+    },
+    {
+        id: 'q03', title: '⚡お惣菜コロッケ活用！具だくさん豚汁＆キャベツ', mainCategory: '超時短', isQuick: true,
+        price: 1280, cookTime: 10, salt: 2.1, calories: 610,
+        nutritionTags: ['お惣菜活用', '野菜たっぷり', '疲れた日に'],
+        kidTip: 'スーパーのお惣菜コロッケに頼ってOK！その分、豚汁用カット野菜で栄養バランスをしっかりカバーします。',
+        leftoverTags: ['豚こま肉', 'キャベツ'],
+        excludeTags: ['小麦', '卵', '大豆'],
+        ingredients: [
+            { name: 'お惣菜コロッケ', amount: 4, unit: '個', category: 'その他・冷凍・惣菜' },
+            { name: '豚汁用カット野菜', amount: 1, unit: '袋', category: '野菜' },
+            { name: '豚こま肉', amount: 150, unit: 'g', category: '肉・魚' },
+            { name: '千切りキャベツ（パック）', amount: 1, unit: '袋', category: '野菜' }
+        ],
+        seasonings: ['味噌 大さじ2.5', 'だし汁 700ml'],
+        steps: [
+            '鍋にだし汁・豚肉・豚汁用カット野菜を入れて8分煮て、味噌を溶きます。',
+            'お惣菜コロッケをトースターで2分温め、千切りキャベツと盛り付けます。'
+        ]
+    },
+    {
+        id: 'q04', title: '⚡ツナコーン混ぜご飯＆豆腐わかめ中華スープ', mainCategory: '超時短', isQuick: true,
+        price: 880, cookTime: 10, salt: 1.8, calories: 520,
+        nutritionTags: ['10分時短', '超節約', '火を使わない主食'],
+        kidTip: '温かいごはんに混ぜるだけ！ツナとコーンの組み合わせは2歳・5歳ともに間違いなく喜ぶ味です。',
+        leftoverTags: ['ツナ缶', '豆腐'],
+        excludeTags: ['魚介類', '大豆'],
+        ingredients: [
+            { name: 'ツナ缶', amount: 2, unit: '缶', category: 'その他・冷凍・惣菜' },
+            { name: 'コーン缶', amount: 1, unit: '缶', category: 'その他・冷凍・惣菜' },
+            { name: '絹ごし豆腐', amount: 0.5, unit: '丁', category: '卵・豆腐・乳' },
+            { name: '乾燥わかめ', amount: 5, unit: 'g', category: 'その他・冷凍・惣菜' }
+        ],
+        seasonings: ['しょうゆ 小さじ2', 'ごま油 小さじ1', '鶏がらスープの素 小さじ2'],
+        steps: [
+            '炊きたてごはんに汁気を切ったツナ・コーン・しょうゆ・ごま油を混ぜ合わせます。',
+            '鍋に水600ml・鶏がらスープの素・豆腐・わかめを入れて3分温めます。'
+        ]
+    },
+    {
+        id: 'q05', title: '⚡10分！しらす温玉丼＆レンジ蒸しブロッコリー', mainCategory: '超時短', isQuick: true,
+        price: 1050, cookTime: 8, salt: 1.8, calories: 510,
+        nutritionTags: ['10分時短', 'カルシウム抜群', '火を使わない'],
+        kidTip: 'しらすは熱湯をサッとかけて塩抜きすると2歳児にも安心。温玉の代わりに市販の温泉卵を使うとさらに時短！',
+        leftoverTags: ['ブロッコリー', '卵'],
+        excludeTags: ['魚介類', '卵', 'ブロッコリー'],
+        ingredients: [
+            { name: 'しらす干し', amount: 1, unit: 'パック', category: '肉・魚' },
+            { name: '温泉卵（市販）', amount: 4, unit: '個', category: '卵・豆腐・乳' },
+            { name: 'ブロッコリー', amount: 1, unit: '株', category: '野菜' },
+            { name: '焼きのり', amount: 1, unit: 'パック', category: 'その他・冷凍・惣菜' }
+        ],
+        seasonings: ['しょうゆ 少々', 'ごま油 少々'],
+        steps: [
+            '小房にしたブロッコリーをレンジで2分半加熱します。',
+            'ごはんにちぎった海苔・しらす・温泉卵をのせ、お好みでしょうゆを数滴垂らして完成！'
+        ]
+    },
+    {
+        id: 'q06', title: '⚡レトルト活用！野菜たっぷり甘口カレー＆トマト', mainCategory: '超時短', isQuick: true,
+        price: 1180, cookTime: 10, salt: 2.1, calories: 580,
+        nutritionTags: ['10分時短', '子ども大人気', '洗い物少ない'],
+        kidTip: '子ども用甘口レトルトと大人用レトルトを分けられるのが最大のメリット！冷凍野菜を足して栄養アップ。',
+        leftoverTags: ['ブロッコリー'],
+        excludeTags: ['トマト', 'ブロッコリー', '小麦'],
+        ingredients: [
+            { name: 'レトルトカレー（甘口・中辛）', amount: 4, unit: '袋', category: 'その他・冷凍・惣菜' },
+            { name: '冷凍ブロッコリー', amount: 1, unit: '袋', category: 'その他・冷凍・惣菜' },
+            { name: 'ミニトマト', amount: 1, unit: 'パック', category: '野菜' }
+        ],
+        seasonings: ['なし'],
+        steps: [
+            'レトルトカレーを湯煎またはレンジで温めます。',
+            '冷凍ブロッコリーをレンジで解凍してカレーにトッピングし、洗ったミニトマトを添えます。'
+        ]
+    },
+    {
+        id: 'q07', title: '⚡10分！鶏そぼろ二色丼＆カット野菜スープ', mainCategory: '超時短', isQuick: true,
+        price: 1020, cookTime: 10, salt: 1.9, calories: 570,
+        nutritionTags: ['10分時短', 'たんぱく質', '子ども人気'],
+        kidTip: 'ひき肉と炒り卵の二色丼は幼児の鉄板！炒り卵はレンジで作るとフライパン1つで済みます。',
+        leftoverTags: ['ひき肉', '卵'],
+        excludeTags: ['卵', '大豆'],
+        ingredients: [
+            { name: '鶏ひき肉', amount: 300, unit: 'g', category: '肉・魚' },
+            { name: '卵', amount: 3, unit: '個', category: '卵・豆腐・乳' },
+            { name: '炒め物用カット野菜', amount: 1, unit: '袋', category: '野菜' }
+        ],
+        seasonings: ['しょうゆ 大さじ1.5', 'みりん 大さじ1.5', '砂糖 小さじ2', 'コンソメ 小さじ2'],
+        steps: [
+            'フライパンに鶏ひき肉としょうゆ・みりん・砂糖を入れて菜箸4本で混ぜながら5分炒ります。',
+            '耐熱ボウルに溶き卵と砂糖少々を入れ、600Wで1分半加熱して混ぜ、炒り卵にします。',
+            '鍋に水600ml・コンソメ・カット野菜を入れて5分煮てスープにします。'
+        ]
+    },
+    {
+        id: 'q08', title: '⚡市販の餃子（焼くだけ）＆もやしナムル＋卵スープ', mainCategory: '超時短', isQuick: true,
+        price: 1080, cookTime: 10, salt: 2.1, calories: 590,
+        nutritionTags: ['10分時短', '冷凍活用', '子ども人気'],
+        kidTip: '水・油いらずの冷凍餃子が超便利！2歳児には皮を少し冷まして半分に切ってあげます。',
+        leftoverTags: ['もやし', 'ほうれん草', '卵'],
+        excludeTags: ['小麦', '卵', '大豆'],
+        ingredients: [
+            { name: '冷凍餃子', amount: 2, unit: 'パック', category: 'その他・冷凍・惣菜' },
+            { name: 'もやし', amount: 1, unit: '袋', category: '野菜' },
+            { name: 'ほうれん草', amount: 0.5, unit: '束', category: '野菜' },
+            { name: '卵', amount: 2, unit: '個', category: '卵・豆腐・乳' }
+        ],
+        seasonings: ['ごま油 小さじ1', '鶏がらスープの素 小さじ2'],
+        steps: [
+            '冷凍餃子をパッケージ通りにフライパンで焼きます。',
+            'もやしと切ったほうれん草をレンジで3分加熱し、ごま油と鶏がらスープの素少々で和えます。',
+            '鍋に水600mlと鶏がらスープの素を沸かし、溶き卵を流し入れます。'
+        ]
+    },
+    {
+        id: 'q09', title: '⚡10分！鮭フレーク卵混ぜご飯＆即席けんちん汁', mainCategory: '超時短', isQuick: true,
+        price: 1120, cookTime: 10, salt: 2.0, calories: 540,
+        nutritionTags: ['10分時短', 'DHA・EPA', '根菜たっぷり'],
+        kidTip: '鮭フレークは塩分があるので、ごはんに混ぜるだけで味付け不要！彩りも綺麗で食欲をそそります。',
+        leftoverTags: ['卵', '豆腐'],
+        excludeTags: ['魚介類', '卵', '大豆'],
+        ingredients: [
+            { name: '鮭フレーク（瓶）', amount: 1, unit: '瓶', category: 'その他・冷凍・惣菜' },
+            { name: '卵', amount: 3, unit: '個', category: '卵・豆腐・乳' },
+            { name: '豚汁用カット野菜', amount: 1, unit: '袋', category: '野菜' },
+            { name: '絹ごし豆腐', amount: 0.5, unit: '丁', category: '卵・豆腐・乳' }
+        ],
+        seasonings: ['めんつゆ 大さじ3', 'ごま油 少々'],
+        steps: [
+            'レンジで炒り卵を作り、鮭フレークと一緒に温かいごはんに混ぜます。',
+            '鍋に水600ml・めんつゆ・カット野菜・ちぎった豆腐を入れて7分煮ます。'
+        ]
+    },
+    {
+        id: 'q10', title: '⚡お惣菜から揚げ活用！具だくさん野菜スープ＆冷奴', mainCategory: '超時短', isQuick: true,
+        price: 1350, cookTime: 10, salt: 2.0, calories: 600,
+        nutritionTags: ['お惣菜活用', '高たんぱく', '疲れた日に'],
+        kidTip: 'お惣菜のから揚げに、カット野菜のコンソメスープと冷奴を添えるだけで栄養満点の立派な食卓になります。',
+        leftoverTags: ['豆腐'],
+        excludeTags: ['小麦', '大豆'],
+        ingredients: [
+            { name: 'お惣菜から揚げ', amount: 350, unit: 'g', category: 'その他・冷凍・惣菜' },
+            { name: '炒め物用カット野菜', amount: 1, unit: '袋', category: '野菜' },
+            { name: '絹ごし豆腐', amount: 1, unit: '丁', category: '卵・豆腐・乳' }
+        ],
+        seasonings: ['コンソメ 小さじ2', 'しょうゆ 少々'],
+        steps: [
+            '鍋に水600ml・コンソメ・カット野菜を入れて6分煮て具だくさんスープにします。',
+            'お惣菜から揚げを温め、冷奴を器に盛って完成！'
+        ]
+    }
+];
+
+// =========================================================================
+// 2. アプリ状態管理 & localStorage 永続化
+// =========================================================================
+const STORAGE_KEY = 'family_meal_pro_state_v1';
+
+let state = {
+    planIds: [],               // 7日分のレシピID
+    checkedItems: {},          // { "key": true }
+    customItems: [],           // [{ id, text, checked }]
+    leftovers: [],             // ['大根', '豚こま肉'...]
+    busyDays: [false, false, false, false, false, false, false], // 月〜日
+    allergies: [],             // ['卵'...]
+    dislikes: [],              // ['ピーマン'...]
+    favorites: [],             // ['m01', 'f01'...]
+    history: [],               // [{ date: '2026/12/15', planIds: [...] }] 最大4件
+    options: {
+        avoidLastWeek: true,
+        preferFavorites: false
+    },
+    activeTab: 'plan'
+};
+
+function loadState() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            state = {
+                ...state,
+                ...parsed,
+                options: { ...state.options, ...(parsed.options || {}) }
+            };
+        }
+    } catch (e) {
+        console.warn('状態読み込みエラー:', e);
+    }
+    if (!Array.isArray(state.planIds) || state.planIds.length !== 7) {
+        generateWeeklyPlan(false);
+    } else {
+        renderAll();
+    }
+}
+
+function saveState() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+        console.warn('状態保存エラー:', e);
+    }
+}
+
+// =========================================================================
+// 3. スマート自動作成アルゴリズム
+//    ①忙しい日→isQuick ②アレルギー・苦手除外 ③先週履歴回避
+//    ④余り物優先 ⑤お気に入り優先 ⑥魚2日以上＆バランス ⑦15,000円以内
+// =========================================================================
+function getRecipeById(id) {
+    return RECIPES.find(r => r.id === id);
+}
+
+function isRecipeAllowed(recipe) {
+    const excluded = new Set([...state.allergies, ...state.dislikes]);
+    return !recipe.excludeTags.some(tag => excluded.has(tag));
+}
+
+function scoreRecipe(recipe, usedLeftoversSet, lastWeekSet, favSet) {
+    let score = Math.random() * 5; // 適度なランダム性
+
+    // 先週履歴と重複していれば大きく減点
+    if (state.options.avoidLastWeek && lastWeekSet.has(recipe.id)) {
+        score -= 50;
+    }
+
+    // 余り物マッチング加点（まだ消費していない余り物を使うほど高得点）
+    const matchedLeftovers = recipe.leftoverTags.filter(t => state.leftovers.includes(t));
+    matchedLeftovers.forEach(t => {
+        score += usedLeftoversSet.has(t) ? 8 : 25;
+    });
+
+    // お気に入り優先
+    if (state.options.preferFavorites && favSet.has(recipe.id)) {
+        score += 18;
+    }
+
+    return score;
+}
+
+function generateWeeklyPlan(showMsg = true) {
+    // 直前の献立が存在し、手動ボタンで新規作成する場合は先週履歴として自動退避
+    if (showMsg && state.planIds.length === 7) {
+        pushToHistory(state.planIds, false);
+    }
+
+    const allowed = RECIPES.filter(isRecipeAllowed);
+    if (allowed.length < 7) {
+        showToast('⚠️ 除外設定が多すぎて7日分の候補が足りません。設定を少し緩めてください。');
+        return;
+    }
+
+    const lastWeekSet = new Set(state.history.length > 0 ? state.history[0].planIds : []);
+    const favSet = new Set(state.favorites);
+    const usedIds = new Set();
+    const usedLeftovers = new Set();
+    const newPlan = new Array(7).fill(null);
+
+    // ステップ1: 忙しい日に isQuick: true を優先割り当て
+    for (let d = 0; d < 7; d++) {
+        if (!state.busyDays[d]) continue;
+        let quickCandidates = allowed.filter(r => r.isQuick && !usedIds.has(r.id));
+        if (quickCandidates.length === 0) {
+            quickCandidates = allowed.filter(r => !usedIds.has(r.id));
+        }
+        quickCandidates.sort((a, b) => scoreRecipe(b, usedLeftovers, lastWeekSet, favSet) - scoreRecipe(a, usedLeftovers, lastWeekSet, favSet));
+        const pick = quickCandidates[0];
+        newPlan[d] = pick;
+        usedIds.add(pick.id);
+        pick.leftoverTags.forEach(t => { if (state.leftovers.includes(t)) usedLeftovers.add(t); });
+    }
+
+    // ステップ2: 通常日にバランス良く割り当て（魚を週2日以上目指す）
+    let fishCount = newPlan.filter(r => r && r.mainCategory === '魚').length;
+    let meatCount = newPlan.filter(r => r && r.mainCategory === '肉').length;
+    let tofuCount = newPlan.filter(r => r && r.mainCategory === '卵・豆腐').length;
+
+    for (let d = 0; d < 7; d++) {
+        if (newPlan[d]) continue;
+        let candidates = allowed.filter(r => !r.isQuick && !usedIds.has(r.id));
+        if (candidates.length === 0) {
+            candidates = allowed.filter(r => !usedIds.has(r.id));
+        }
+
+        // カテゴリバランス補正を加えてスコアリング
+        candidates.sort((a, b) => {
+            let sa = scoreRecipe(a, usedLeftovers, lastWeekSet, favSet);
+            let sb = scoreRecipe(b, usedLeftovers, lastWeekSet, favSet);
+            if (fishCount < 2) {
+                if (a.mainCategory === '魚') sa += 20;
+                if (b.mainCategory === '魚') sb += 20;
+            }
+            if (tofuCount < 1) {
+                if (a.mainCategory === '卵・豆腐') sa += 12;
+                if (b.mainCategory === '卵・豆腐') sb += 12;
+            }
+            if (meatCount >= 3) {
+                if (a.mainCategory === '肉') sa -= 15;
+                if (b.mainCategory === '肉') sb -= 15;
+            }
+            return sb - sa;
+        });
+
+        const pick = candidates[0];
+        newPlan[d] = pick;
+        usedIds.add(pick.id);
+        if (pick.mainCategory === '魚') fishCount++;
+        if (pick.mainCategory === '肉') meatCount++;
+        if (pick.mainCategory === '卵・豆腐') tofuCount++;
+        pick.leftoverTags.forEach(t => { if (state.leftovers.includes(t)) usedLeftovers.add(t); });
+    }
+
+    // ステップ3: 予算15,000円チェック（万が一超えたら安い候補と入替）
+    let totalCost = newPlan.reduce((s, r) => s + r.price, 0);
+    if (totalCost > BUDGET_LIMIT) {
+        const cheapPool = allowed.filter(r => !usedIds.has(r.id)).sort((a, b) => a.price - b.price);
+        for (let i = 0; i < 7 && totalCost > BUDGET_LIMIT && cheapPool.length > 0; i++) {
+            const maxIdx = newPlan.reduce((mi, r, idx, arr) => r.price > arr[mi].price ? idx : mi, 0);
+            const repl = cheapPool.shift();
+            if (repl.price < newPlan[maxIdx].price) {
+                totalCost = totalCost - newPlan[maxIdx].price + repl.price;
+                newPlan[maxIdx] = repl;
+            }
+        }
+    }
+
+    state.planIds = newPlan.map(r => r.id);
+    state.checkedItems = {};
+    saveState();
+    renderAll();
+
+    if (showMsg) {
+        showToast('✨ 設定と栄養バランスに合わせて1週間献立を作成しました！');
+    }
+}
+
+function swapSingleDay(dayIdx) {
+    const isBusy = state.busyDays[dayIdx];
+    const usedIds = new Set(state.planIds);
+    const allowed = RECIPES.filter(r => isRecipeAllowed(r) && !usedIds.has(r.id));
+
+    let candidates = isBusy ? allowed.filter(r => r.isQuick) : allowed.filter(r => !r.isQuick);
+    if (candidates.length === 0) candidates = allowed;
+
+    if (candidates.length === 0) {
+        showToast('⚠️ 入れ替え可能な別メニューがありません（フィルター設定をご確認ください）');
+        return;
+    }
+
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    state.planIds[dayIdx] = pick.id;
+    saveState();
+    renderAll();
+    openRecipeModal(pick.id, dayIdx);
+    showToast(`🔄 ${DAYS_FULL[dayIdx]}の献立を変更しました`);
+}
+
+// =========================================================================
+// 4. タブ切り替え＆全体描画
+// =========================================================================
+function switchTab(tabName) {
+    state.activeTab = tabName;
+    document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+    document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-terracotta', 'font-bold');
+        btn.classList.add('text-gray-400', 'font-medium');
+    });
+    const activeBtn = document.getElementById(`nav-${tabName}`);
+    activeBtn.classList.remove('text-gray-400', 'font-medium');
+    activeBtn.classList.add('text-terracotta', 'font-bold');
+
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    renderAll();
+}
+
+function renderAll() {
+    renderPlanTab();
+    renderShoppingTab();
+    renderSettingsTab();
+    renderFavoritesTab();
+}
+
+// =========================================================================
+// 5. TAB 1: 今週の献立 描画
+// =========================================================================
+function renderPlanTab() {
+    const plan = state.planIds.map(getRecipeById).filter(Boolean);
+    if (plan.length !== 7) return;
+
+    const totalCost = plan.reduce((s, r) => s + r.price, 0);
+    const avgTime = Math.round(plan.reduce((s, r) => s + r.cookTime, 0) / 7);
+    const avgSalt = (plan.reduce((s, r) => s + r.salt, 0) / 7).toFixed(1);
+    const fishDays = plan.filter(r => r.mainCategory === '魚').length;
+    const remain = BUDGET_LIMIT - totalCost;
+    const pct = Math.min(100, Math.round((totalCost / BUDGET_LIMIT) * 100));
+
+    document.getElementById('sum-cost').textContent = `¥${totalCost.toLocaleString()}`;
+    document.getElementById('sum-bar').style.width = `${pct}%`;
+    document.getElementById('sum-time').textContent = `⏱ 平均 ${avgTime}分`;
+    document.getElementById('sum-fish').textContent = `🐟 魚 ${fishDays}日`;
+    document.getElementById('sum-salt').textContent = `🧂 塩分 ${avgSalt}g`;
+    document.getElementById('sum-remain').textContent = `残 ¥${remain.toLocaleString()}`;
+
+    // 買い出し品数バッジ
+    const shopItems = getAggregatedShoppingList();
+    document.getElementById('plan-shop-badge').textContent = `${shopItems.length + state.customItems.length}品`;
+
+    // クイック忙しい日バー
+    const busyBar = document.getElementById('quick-busy-bar');
+    busyBar.innerHTML = DAYS.map((d, i) => {
+        const active = state.busyDays[i];
+        return `
+            <button onclick="toggleBusyDay(${i})" class="py-1.5 rounded-xl text-[11px] font-bold transition active:scale-95 border ${
+                active ? 'bg-amber-400 text-warmgray border-amber-500 shadow-sm' : 'bg-cream text-gray-500 border-orange-100'
+            }">
+                ${d}${active ? '⚡' : ''}
+            </button>
+        `;
+    }).join('');
+
+    // クイックステータス表示（余り物・フィルター）
+    const statusBox = document.getElementById('quick-status-badges');
+    const badges = [];
+    if (state.leftovers.length > 0) {
+        badges.push(`<span class="bg-sage-light text-sage-dark px-2 py-0.5 rounded-full font-bold">🥬 余り物: ${state.leftovers.slice(0, 3).join('・')}${state.leftovers.length > 3 ? ' 他' : ''}</span>`);
+    }
+    const exCount = state.allergies.length + state.dislikes.length;
+    if (exCount > 0) {
+        badges.push(`<span class="bg-rose-50 text-rose-700 px-2 py-0.5 rounded-full font-bold">🚫 除外中: ${exCount}件</span>`);
+    }
+    if (state.options.avoidLastWeek && state.history.length > 0) {
+        badges.push(`<span class="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-bold">🔄 先週と重複なし</span>`);
+    }
+    statusBox.innerHTML = badges.length > 0
+        ? badges.join('')
+        : `<span class="text-gray-400">余り物やアレルギーは「⚙️ こだわり設定」から登録できます</span>`;
+
+    // 7日分の献立カード
+    const cardsEl = document.getElementById('weekly-cards');
+    cardsEl.innerHTML = plan.map((r, idx) => {
+        const dayBg = idx === 5 ? 'bg-blue-500' : idx === 6 ? 'bg-rose-500' : 'bg-terracotta';
+        const isFav = state.favorites.includes(r.id);
+        const matchedLeft = r.leftoverTags.filter(t => state.leftovers.includes(t));
+
+        return `
+            <div onclick="openRecipeModal('${r.id}', ${idx})" class="bg-white rounded-2xl p-3.5 border border-orange-100 shadow-sm active:scale-[0.985] transition cursor-pointer">
+                <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center gap-1.5">
+                        <span class="${dayBg} text-white font-rounded font-bold text-xs px-2.5 py-0.5 rounded-lg">${DAYS_FULL[idx]}</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${r.isQuick ? 'bg-amber-100 text-amber-800' : 'bg-cream text-gray-600'}">
+                            ${r.isQuick ? '⚡超時短' : r.mainCategory}
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] text-gray-500 font-medium">⏱${r.cookTime}分 / ¥${r.price.toLocaleString()}</span>
+                        <button onclick="event.stopPropagation(); toggleFavorite('${r.id}')" class="text-lg leading-none ${isFav ? 'text-amber-400' : 'text-gray-300'}">
+                            ${isFav ? '★' : '☆'}
+                        </button>
+                    </div>
+                </div>
+
+                <h3 class="font-rounded font-bold text-sm text-warmgray leading-snug mb-2">${r.title}</h3>
+
+                ${matchedLeft.length > 0 ? `
+                    <div class="mb-2">
+                        <span class="inline-block bg-sage-light text-sage-dark text-[10px] font-bold px-2 py-0.5 rounded-md border border-sage/20">
+                            🥬 余り物活用: ${matchedLeft.join('・')}
+                        </span>
+                    </div>
+                ` : ''}
+
+                <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+                    <div class="flex flex-wrap gap-1">
+                        ${r.nutritionTags.map(t => `<span class="bg-cream text-gray-600 text-[10px] px-1.5 py-0.5 rounded border border-orange-100">${t}</span>`).join('')}
+                    </div>
+                    <span class="text-[11px] font-bold text-terracotta shrink-0 ml-2">作り方 ›</span>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// =========================================================================
+// 6. TAB 2: 買い出しリスト（集計・余り物表示・手入力・LINE共有）
+// =========================================================================
+function getAggregatedShoppingList() {
+    const map = new Map();
+    state.planIds.map(getRecipeById).filter(Boolean).forEach(r => {
+        r.ingredients.forEach(item => {
+            const key = `${item.name}__${item.unit}`;
+            if (map.has(key)) {
+                const ex = map.get(key);
+                ex.amount = Math.round((ex.amount + item.amount) * 100) / 100;
+            } else {
+                map.set(key, { key, ...item });
+            }
+        });
+    });
+    return Array.from(map.values());
+}
+
+function isIngredientInLeftovers(ingName) {
+    return state.leftovers.some(l => {
+        if (l === 'きのこ') return ingName.includes('しめじ') || ingName.includes('えのき');
+        if (l === '豆腐') return ingName.includes('豆腐');
+        if (l === 'ひき肉') return ingName.includes('ひき肉');
+        return ingName.includes(l);
+    });
+}
+
+function renderShoppingTab() {
+    const items = getAggregatedShoppingList();
+    const totalCount = items.length + state.customItems.length;
+    const checkedCount = items.filter(i => state.checkedItems[i.key]).length + state.customItems.filter(c => c.checked).length;
+
+    document.getElementById('shop-progress').textContent = `購入済 ${checkedCount} / ${totalCount}`;
+
+    const categories = [
+        { id: '野菜', label: '🥬 野菜・果物', headClass: 'bg-green-50 text-green-800' },
+        { id: '肉・魚', label: '🥩 肉・魚', headClass: 'bg-rose-50 text-rose-800' },
+        { id: '卵・豆腐・乳', label: '🥚 卵・豆腐・乳製品', headClass: 'bg-amber-50 text-amber-800' },
+        { id: 'その他・冷凍・惣菜', label: '📦 その他・冷凍・惣菜', headClass: 'bg-blue-50 text-blue-800' }
+    ];
+
+    const container = document.getElementById('shopping-sections');
+    let html = '';
+
+    categories.forEach(cat => {
+        const list = items.filter(i => i.category === cat.id);
+        if (list.length === 0) return;
+        html += `
+            <div class="bg-white rounded-2xl border border-orange-100 overflow-hidden shadow-sm">
+                <div class="px-4 py-2 ${cat.headClass} font-rounded font-bold text-xs flex justify-between">
+                    <span>${cat.label}</span>
+                    <span>${list.length}品</span>
+                </div>
+                <div>
+                    ${list.map(item => {
+                        const checked = !!state.checkedItems[item.key];
+                        const inFridge = isIngredientInLeftovers(item.name);
+                        return `
+                            <label class="flex items-center justify-between px-4 py-3 border-b border-gray-100 last:border-0 cursor-pointer active:bg-orange-50/40">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleShopCheck('${item.key}')" class="w-5 h-5 accent-sage rounded shrink-0">
+                                    <div class="truncate">
+                                        <span class="text-sm font-medium ${checked ? 'checked-text' : 'text-warmgray'}">${item.name}</span>
+                                        ${inFridge ? `<span class="ml-1.5 inline-block bg-sage-light text-sage-dark text-[10px] font-bold px-1.5 py-0.5 rounded">🏠 冷蔵庫にあり（要確認）</span>` : ''}
+                                    </div>
+                                </div>
+                                <span class="text-sm font-bold shrink-0 ml-2 ${checked ? 'checked-text' : 'text-terracotta-dark'}">${formatNum(item.amount)}${item.unit}</span>
+                            </label>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+    });
+
+    // 手入力メモセクション
+    if (state.customItems.length > 0) {
+        html += `
+            <div class="bg-white rounded-2xl border border-orange-100 overflow-hidden shadow-sm">
+                <div class="px-4 py-2 bg-purple-50 text-purple-800 font-rounded font-bold text-xs flex justify-between">
+                    <span>📝 追加メモ・日用品</span>
+                    <span>${state.customItems.length}品</span>
+                </div>
+                <div>
+                    ${state.customItems.map(c => `
+                        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 last:border-0">
+                            <label class="flex items-center gap-3 flex-1 cursor-pointer">
+                                <input type="checkbox" ${c.checked ? 'checked' : ''} onchange="toggleCustomCheck('${c.id}')" class="w-5 h-5 accent-sage rounded shrink-0">
+                                <span class="text-sm font-medium ${c.checked ? 'checked-text' : 'text-warmgray'}">${escapeHtml(c.text)}</span>
+                            </label>
+                            <button onclick="deleteCustomItem('${c.id}')" class="text-xs text-gray-400 hover:text-rose-500 px-2 py-1">削除</button>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    container.innerHTML = html;
+}
+
+function toggleShopCheck(key) {
+    if (state.checkedItems[key]) delete state.checkedItems[key];
+    else state.checkedItems[key] = true;
+    saveState();
+    renderShoppingTab();
+}
+
+function addCustomItem(e) {
+    e.preventDefault();
+    const input = document.getElementById('custom-item-input');
+    const text = input.value.trim();
+    if (!text) return;
+    state.customItems.push({ id: 'c_' + Date.now(), text, checked: false });
+    input.value = '';
+    saveState();
+    renderAll();
+    showToast(`📝 「${text}」を買い出しリストに追加しました`);
+}
+
+function quickAddCustom(text) {
+    state.customItems.push({ id: 'c_' + Date.now() + Math.random(), text, checked: false });
+    saveState();
+    renderAll();
+    showToast(`📝 「${text}」を追加しました`);
+}
+
+function toggleCustomCheck(id) {
+    const item = state.customItems.find(c => c.id === id);
+    if (item) item.checked = !item.checked;
+    saveState();
+    renderShoppingTab();
+}
+
+function deleteCustomItem(id) {
+    state.customItems = state.customItems.filter(c => c.id !== id);
+    saveState();
+    renderAll();
+}
+
+function resetShoppingChecks() {
+    state.checkedItems = {};
+    state.customItems.forEach(c => c.checked = false);
+    saveState();
+    renderShoppingTab();
+    showToast('🛒 買い出しチェックをすべて解除しました');
+}
+
+function buildShareText() {
+    const onlyUnchecked = document.getElementById('share-unchecked-only').checked;
+    const items = getAggregatedShoppingList().filter(i => !onlyUnchecked || !state.checkedItems[i.key]);
+    const customs = state.customItems.filter(c => !onlyUnchecked || !c.checked);
+
+    const catOrder = [
+        { id: '野菜', label: '【🥬 野菜・果物】' },
+        { id: '肉・魚', label: '【🥩 肉・魚】' },
+        { id: '卵・豆腐・乳', label: '【🥚 卵・豆腐・乳製品】' },
+        { id: 'その他・冷凍・惣菜', label: '【📦 その他・冷凍・惣菜】' }
+    ];
+
+    let lines = ['🛒 今週の買い出しリスト（調味料除く）'];
+    catOrder.forEach(c => {
+        const list = items.filter(i => i.category === c.id);
+        if (list.length > 0) {
+            lines.push('\n' + c.label);
+            list.forEach(i => {
+                const fridgeMark = isIngredientInLeftovers(i.name) ? ' ※冷蔵庫確認' : '';
+                lines.push(`・${i.name} ${formatNum(i.amount)}${i.unit}${fridgeMark}`);
+            });
+        }
+    });
+
+    if (customs.length > 0) {
+        lines.push('\n【📝 追加メモ・日用品】');
+        customs.forEach(c => lines.push(`・${c.text}`));
+    }
+
+    if (lines.length === 1) {
+        lines.push('\nすべて購入済みです！');
+    }
+    return lines.join('\n');
+}
+
+function copyShoppingText() {
+    const text = buildShareText();
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+        document.execCommand('copy');
+        showToast('📋 買い出しリストをコピーしました！');
+    } catch (e) {
+        showToast('⚠️ コピーに失敗しました');
+    }
+    document.body.removeChild(ta);
+}
+
+function shareToLine() {
+    const text = buildShareText();
+    const url = 'https://line.me/R/msg/text/?' + encodeURIComponent(text);
+    window.open(url, '_blank');
+}
+
+// =========================================================================
+// 7. TAB 3: こだわり設定 描画＆操作
+// =========================================================================
+function renderSettingsTab() {
+    document.getElementById('opt-avoid-last').checked = state.options.avoidLastWeek;
+    document.getElementById('opt-prefer-fav').checked = state.options.preferFavorites;
+
+    // 余り物チップ
+    document.getElementById('settings-leftovers').innerHTML = LEFTOVER_OPTIONS.map(item => {
+        const active = state.leftovers.includes(item);
+        return `<button onclick="toggleArrayItem('leftovers', '${item}')" class="text-xs px-3 py-1.5 rounded-full font-bold border transition active:scale-95 ${
+            active ? 'bg-sage text-white border-sage-dark shadow-sm' : 'bg-cream text-gray-600 border-orange-100'
+        }">${active ? '✓ ' : ''}${item}</button>`;
+    }).join('');
+
+    // 忙しい日
+    document.getElementById('settings-busy-days').innerHTML = DAYS.map((d, i) => {
+        const active = state.busyDays[i];
+        return `<button onclick="toggleBusyDay(${i})" class="py-2 rounded-xl text-xs font-bold border transition active:scale-95 ${
+            active ? 'bg-amber-400 text-warmgray border-amber-500 shadow-sm' : 'bg-cream text-gray-500 border-orange-100'
+        }">${d}${active ? '⚡' : ''}</button>`;
+    }).join('');
+
+    // アレルギー
+    document.getElementById('settings-allergies').innerHTML = ALLERGY_OPTIONS.map(item => {
+        const active = state.allergies.includes(item);
+        return `<button onclick="toggleArrayItem('allergies', '${item}')" class="text-xs px-3 py-1.5 rounded-full font-bold border transition active:scale-95 ${
+            active ? 'bg-rose-500 text-white border-rose-600 shadow-sm' : 'bg-cream text-gray-600 border-orange-100'
+        }">${active ? '✕ ' : ''}${item}</button>`;
+    }).join('');
+
+    // 苦手食材
+    document.getElementById('settings-dislikes').innerHTML = DISLIKE_OPTIONS.map(item => {
+        const active = state.dislikes.includes(item);
+        return `<button onclick="toggleArrayItem('dislikes', '${item}')" class="text-xs px-3 py-1.5 rounded-full font-bold border transition active:scale-95 ${
+            active ? 'bg-amber-600 text-white border-amber-700 shadow-sm' : 'bg-cream text-gray-600 border-orange-100'
+        }">${active ? '✕ ' : ''}${item}</button>`;
+    }).join('');
+}
+
+function toggleArrayItem(key, val) {
+    const idx = state[key].indexOf(val);
+    if (idx >= 0) state[key].splice(idx, 1);
+    else state[key].push(val);
+    saveState();
+    renderAll();
+}
+
+function clearLeftovers() {
+    state.leftovers = [];
+    saveState();
+    renderAll();
+    showToast('🥬 冷蔵庫の余り物設定をクリアしました');
+}
+
+function toggleBusyDay(dayIdx) {
+    state.busyDays[dayIdx] = !state.busyDays[dayIdx];
+    saveState();
+    renderAll();
+}
+
+function toggleOption(optKey) {
+    state.options[optKey] = !state.options[optKey];
+    saveState();
+    renderAll();
+}
+
+// =========================================================================
+// 8. TAB 4: お気に入り＆履歴
+// =========================================================================
+function toggleFavorite(recipeId) {
+    const idx = state.favorites.indexOf(recipeId);
+    if (idx >= 0) {
+        state.favorites.splice(idx, 1);
+        showToast('☆ お気に入りから外しました');
+    } else {
+        state.favorites.push(recipeId);
+        showToast('⭐ お気に入りに登録しました！');
+    }
+    saveState();
+    renderAll();
+}
+
+function confirmCurrentWeekToHistory() {
+    pushToHistory(state.planIds, true);
+}
+
+function pushToHistory(planIds, notify = true) {
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
+    // 直近と全く同じ内容なら重複追加しない
+    if (state.history.length > 0 && JSON.stringify(state.history[0].planIds) === JSON.stringify(planIds)) {
+        if (notify) showToast('💾 今週の献立はすでに履歴に保存されています');
+        return;
+    }
+    state.history.unshift({ date: dateStr, planIds: [...planIds] });
+    if (state.history.length > 4) state.history = state.history.slice(0, 4);
+    saveState();
+    renderAll();
+    if (notify) showToast('💾 今週の献立を履歴に保存しました（次回かぶらないようになります）');
+}
+
+function clearHistory() {
+    state.history = [];
+    saveState();
+    renderAll();
+    showToast('📜 献立履歴をクリアしました');
+}
+
+function setRecipeToDay(recipeId, dayIdx) {
+    state.planIds[dayIdx] = recipeId;
+    saveState();
+    renderAll();
+    closeRecipeModal();
+    switchTab('plan');
+    showToast(`📅 ${DAYS_FULL[dayIdx]}の献立にセットしました！`);
+}
+
+function renderFavoritesTab() {
+    const favRecipes = state.favorites.map(getRecipeById).filter(Boolean);
+    document.getElementById('fav-count-label').textContent = `${favRecipes.length}件`;
+
+    const favEl = document.getElementById('favorites-list');
+    if (favRecipes.length === 0) {
+        favEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-gray-400 border border-orange-100">まだお気に入りがありません。<br>献立カードの「☆」をタップすると登録できます。</div>`;
+    } else {
+        favEl.innerHTML = favRecipes.map(r => `
+            <div onclick="openRecipeModal('${r.id}', null)" class="bg-white rounded-2xl p-3.5 border border-orange-100 shadow-sm flex items-center justify-between cursor-pointer active:scale-[0.985]">
+                <div class="min-w-0 pr-2">
+                    <div class="flex items-center gap-1.5 mb-0.5">
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cream text-gray-600">${r.isQuick ? '⚡超時短' : r.mainCategory}</span>
+                        <span class="text-[11px] text-gray-400">⏱${r.cookTime}分 / ¥${r.price.toLocaleString()}</span>
+                    </div>
+                    <div class="font-rounded font-bold text-sm text-warmgray truncate">${r.title}</div>
+                </div>
+                <span class="text-xs font-bold text-terracotta shrink-0">詳細 ›</span>
+            </div>
+        `).join('');
+    }
+
+    const histEl = document.getElementById('history-list');
+    if (state.history.length === 0) {
+        histEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-gray-400 border border-orange-100">まだ履歴がありません。<br>献立を自動作成または「履歴に保存」するとここに記録されます。</div>`;
+    } else {
+        histEl.innerHTML = state.history.map((h, i) => {
+            const titles = h.planIds.map((id, d) => {
+                const r = getRecipeById(id);
+                return r ? `<li class="text-xs text-gray-600 truncate"><span class="font-bold text-terracotta mr-1.5">${DAYS[d]}</span>${r.title}</li>` : '';
+            }).join('');
+            return `
+                <div class="bg-white rounded-2xl p-3.5 border border-orange-100 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-1.5">
+                        <span class="font-rounded font-bold text-xs text-warmgray">${i === 0 ? '先週の献立（最新履歴）' : `${i + 1}回前の献立`}</span>
+                        <span class="text-[11px] text-gray-400">${h.date}</span>
+                    </div>
+                    <ul class="space-y-1">${titles}</ul>
+                </div>
+            `;
+        }).join('');
+    }
+}
+
+// =========================================================================
+// 9. レシピ詳細モーダル
+// =========================================================================
+function openRecipeModal(recipeId, dayIdx) {
+    const r = getRecipeById(recipeId);
+    if (!r) return;
+
+    const isFav = state.favorites.includes(r.id);
+    document.getElementById('modal-badge').textContent = dayIdx !== null ? DAYS_FULL[dayIdx] : (r.isQuick ? '⚡超時短' : r.mainCategory);
+    document.getElementById('modal-meta').textContent = `⏱ 約${r.cookTime}分 ｜ ¥${r.price.toLocaleString()}`;
+
+    const favBtn = document.getElementById('modal-fav-btn');
+    favBtn.textContent = isFav ? '★' : '☆';
+    favBtn.className = `w-9 h-9 rounded-full bg-amber-50 flex items-center justify-center text-lg ${isFav ? 'text-amber-400' : 'text-gray-400'}`;
+    favBtn.onclick = () => {
+        toggleFavorite(r.id);
+        openRecipeModal(r.id, dayIdx);
+    };
+
+    const body = document.getElementById('modal-body');
+    body.innerHTML = `
+        <div class="bg-white rounded-2xl p-4 border border-orange-100 shadow-sm">
+            <h3 class="font-rounded font-bold text-lg text-warmgray mb-2">${r.title}</h3>
+            <div class="grid grid-cols-3 gap-2 text-center pt-2 border-t border-gray-100">
+                <div class="bg-cream rounded-xl py-1.5">
+                    <div class="text-[10px] text-gray-500">カロリー(大人)</div>
+                    <div class="font-bold text-xs text-warmgray">${r.calories}kcal</div>
+                </div>
+                <div class="bg-cream rounded-xl py-1.5">
+                    <div class="text-[10px] text-gray-500">食塩相当量</div>
+                    <div class="font-bold text-xs text-sage-dark">${r.salt}g</div>
+                </div>
+                <div class="bg-cream rounded-xl py-1.5">
+                    <div class="text-[10px] text-gray-500">調理時間</div>
+                    <div class="font-bold text-xs text-terracotta-dark">${r.cookTime}分</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-sage-light border border-sage/30 rounded-2xl p-3.5">
+            <div class="font-rounded font-bold text-xs text-sage-dark mb-1">👶 2歳・5歳向け 取り分け＆減塩アドバイス</div>
+            <p class="text-xs text-gray-700 leading-relaxed">${r.kidTip}</p>
+        </div>
+
+        <div>
+            <h4 class="font-rounded font-bold text-sm text-warmgray mb-1.5">🥕 買う食材（4人家族分）</h4>
+            <ul class="bg-white rounded-2xl px-4 py-2 border border-orange-100">
+                ${r.ingredients.map(i => `
+                    <li class="flex justify-between py-1.5 border-b border-dashed border-gray-200 last:border-0 text-xs">
+                        <span class="font-medium text-warmgray">${i.name}</span>
+                        <span class="font-bold text-terracotta-dark">${formatNum(i.amount)}${i.unit}</span>
+                    </li>
+                `).join('')}
+            </ul>
+        </div>
+
+        <div>
+            <h4 class="font-rounded font-bold text-xs text-gray-600 mb-1.5">🧂 おうちの調味料</h4>
+            <div class="bg-white rounded-2xl p-3 border border-gray-100 flex flex-wrap gap-1.5">
+                ${r.seasonings.map(s => `<span class="bg-gray-100 text-gray-700 text-[11px] px-2.5 py-1 rounded-lg">${s}</span>`).join('')}
+            </div>
+        </div>
+
+        <div>
+            <h4 class="font-rounded font-bold text-sm text-warmgray mb-2">👩‍🍳 簡単な作り方</h4>
+            <div class="space-y-2">
+                ${r.steps.map((st, idx) => `
+                    <div class="bg-white rounded-xl p-3 border border-orange-100 flex gap-2.5 items-start">
+                        <span class="bg-terracotta text-white w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                        <p class="text-xs text-gray-700 leading-relaxed">${st}</p>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+
+        ${dayIdx === null ? `
+            <div class="bg-white rounded-2xl p-3.5 border border-orange-100 space-y-2">
+                <div class="text-xs font-bold text-warmgray">📅 今週の好きな曜日にセットする</div>
+                <div class="grid grid-cols-7 gap-1">
+                    ${DAYS.map((d, i) => `<button onclick="setRecipeToDay('${r.id}', ${i})" class="bg-cream hover:bg-terracotta hover:text-white text-warmgray font-bold text-xs py-2 rounded-lg border border-orange-200 transition">${d}</button>`).join('')}
+                </div>
+            </div>
+        ` : ''}
+    `;
+
+    const footer = document.getElementById('modal-footer');
+    footer.innerHTML = dayIdx !== null
+        ? `<button onclick="swapSingleDay(${dayIdx})" class="flex-1 bg-orange-50 text-terracotta-dark font-bold text-xs py-3 rounded-xl border border-orange-200 active:scale-95">🔄 この日だけ別の献立に変更</button>
+           <button onclick="closeRecipeModal()" class="px-5 bg-warmgray text-white font-bold text-xs py-3 rounded-xl">閉じる</button>`
+        : `<button onclick="closeRecipeModal()" class="w-full bg-warmgray text-white font-bold text-xs py-3 rounded-xl">閉じる</button>`;
+
+    document.getElementById('recipe-modal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeRecipeModal() {
+    document.getElementById('recipe-modal').classList.add('hidden');
+    document.body.style.overflow = '';
+}
+
+// =========================================================================
+// 10. ユーティリティ
+// =========================================================================
+function formatNum(n) {
+    return Number.isInteger(n) ? n : parseFloat(n.toFixed(2));
+}
+
+function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+let toastTimer = null;
+function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('opacity-0');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2600);
+}
+
+window.onload = loadState;
+</script>
+</body>
+</html>
