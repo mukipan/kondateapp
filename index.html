@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -69,6 +68,7 @@
         .day-weekday { background: var(--coral); } .day-sat { background: #2563EB; } .day-sun { background: #E11D48; }
         .meal-title { font-size: 15px; font-weight: 800; color: var(--text-main); margin: 8px 0 6px; line-height: 1.4; }
         .thaw-banner { margin-top: 8px; background: var(--ice-light); border: 1px solid #C2E0EE; color: var(--ice-dark); font-size: 11px; font-weight: 700; padding: 7px 10px; border-radius: 10px; display: flex; align-items: center; gap: 6px; }
+        .warn-banner { background: #FEF3C7; border: 1.5px solid #F59E0B; color: #92400E; font-size: 12px; font-weight: 700; padding: 10px 12px; border-radius: 12px; line-height: 1.5; }
         .fav-btn { font-size: 22px; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
         .fav-btn.on { color: #F59E0B; } .fav-btn.off { color: #D6D3D1; }
         .prep-card { background: #fff; border: 1.5px solid #C5DFEB; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); }
@@ -173,6 +173,12 @@
         </header>
 
         <main class="main-content">
+            <!-- LINE内ブラウザ警告バナー（LINEから開いた場合のみ表示） -->
+            <div id="line-browser-warn" class="warn-banner hidden">
+                ⚠️ <strong>LINE内の簡易ブラウザで開いています</strong><br>
+                このまま同期しても、普段のSafari / Chrome側には反映されません。右下のメニューから<strong>「Safari / 他のブラウザで開く」</strong>か、同期コードを普段のブラウザで読み込んでください。
+            </div>
+
             <div class="card" style="padding:12px 14px;">
                 <div class="row-between">
                     <span style="font-size:12px; font-weight:800;">⚡ 忙しい日（タップで10〜15分時短優先）</span>
@@ -356,14 +362,13 @@
             </div>
         </header>
         <main class="main-content">
-            <!-- レシピパック読み込み状況 -->
             <section class="card" style="border-color:#A7F3D0; background:#F2FCF7;">
                 <div class="row-between" style="margin-bottom:6px;">
                     <span style="font-size:14px; font-weight:800; color:var(--green-dark);">📚 読み込み済みレシピファイル</span>
                     <span id="pack-total-badge" class="pill pill-green">合計 0品</span>
                 </div>
                 <div id="pack-status-list" class="chip-wrap" style="margin-bottom:8px;"></div>
-                <p class="sub-text">同じフォルダに <code>recipes_add1.js</code> 〜 <code>recipes_add4.js</code> を並べて置くだけで自動的にメニューが増量されます。</p>
+                <p class="sub-text">家族同期する場合は、お互いの端末とも同じ品数（例：合計177品）になっているとズレなく同期できます。</p>
             </section>
 
             <section class="card">
@@ -424,9 +429,9 @@
                     <span style="font-size:14px; font-weight:800; color:#4338CA;">🤖 AI献立相談（Gemini APIキー）</span>
                     <span id="setting-apikey-badge" class="pill pill-ai">未設定</span>
                 </div>
-                <p class="sub-text" style="margin-bottom:8px;">ご自身のGemini APIキーを入力してください（この端末のブラウザ内のみに保存され、GitHubや家族同期リンクには一切含まれません）。</p>
+                <p class="sub-text" style="margin-bottom:8px;">ご自身のGemini APIキー（<code>AQ.</code> または <code>AIza...</code>）を入力してください。この端末のブラウザ内のみに保存され、GitHubや家族同期リンクには一切含まれません。</p>
                 <div style="display:flex; gap:6px; margin-bottom:6px;">
-                    <input type="password" id="setting-apikey-input" placeholder="AIza..." class="input-field" style="flex:1;" autocomplete="off">
+                    <input type="password" id="setting-apikey-input" placeholder="AQ... または AIza..." class="input-field" style="flex:1;" autocomplete="off">
                     <button onclick="saveApiKeySetting()" class="btn-ai" style="padding:8px 12px;">保存</button>
                 </div>
                 <div class="row-between">
@@ -497,14 +502,16 @@
 
 <!-- 👨‍👩‍👧‍👦 家族端末同期モーダル -->
 <div id="sync-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSyncModal()">
-    <div class="modal-sheet" style="height:86vh;">
+    <div class="modal-sheet" style="height:88vh;">
         <div class="modal-head">
             <span style="font-size:15px; font-weight:800; color:var(--ice-dark);">👨‍👩‍👧‍👦 家族端末同期（サーバーレス）</span>
             <button onclick="closeSyncModal()" class="close-circle">✕</button>
         </div>
         <div class="modal-body">
             <div style="background:var(--ice-light); border:1px solid #C2E0EE; border-radius:12px; padding:10px 12px; font-size:12px; color:var(--ice-dark);">
-                <strong>🔒 GitHub Pagesでも安心な仕組み</strong><br>共有データはURLの「#」以降に埋め込まれます。「#」以降はサーバーへ一切送信されないため、LINE等で家族だけに送れば安全に同期できます。
+                <strong>💡 ズレずに確実に同期するコツ</strong><br>
+                ① LINEでリンクを開くと簡易ブラウザで開くため、<strong>「📋 同期コードだけコピー」</strong>→ 普段のSafari/Chromeで貼り付けが一番確実です。<br>
+                ② 献立を変更した後は、もう一度同期コード（またはリンク）を送ってください。
             </div>
             <div class="card">
                 <div style="font-size:13px; font-weight:800; margin-bottom:6px;">🔑 合言葉（任意・簡易暗号化）</div>
@@ -514,10 +521,10 @@
             <div class="card">
                 <div style="font-size:13px; font-weight:800; margin-bottom:8px;">📤 パートナーへ送る（現在の状態を共有）</div>
                 <div class="seg-grid-2" style="margin-bottom:8px;">
-                    <button onclick="copySyncUrl()" class="btn-ice">🔗 同期リンクをコピー</button>
+                    <button onclick="copySyncCode()" class="btn-ice">📋 同期コードコピー(推奨)</button>
                     <button onclick="shareSyncToLine()" class="btn-line">💬 LINEで家族に送る</button>
                 </div>
-                <button onclick="copySyncCode()" class="btn-outline" style="width:100%;">📋 同期コードだけコピー</button>
+                <button onclick="copySyncUrl()" class="btn-outline" style="width:100%;">🔗 同期リンク（URL）をコピー</button>
                 <div id="sync-size-info" class="sub-text" style="margin-top:6px; text-align:right;"></div>
             </div>
             <div class="card">
@@ -533,15 +540,18 @@
 
 <!-- 📥 URLハッシュ受信確認モーダル -->
 <div id="sync-receive-modal" class="modal-backdrop hidden">
-    <div class="modal-sheet" style="height:auto; max-height:80vh;">
+    <div class="modal-sheet" style="height:auto; max-height:84vh;">
         <div class="modal-head">
             <span style="font-size:15px; font-weight:800; color:var(--ice-dark);">📥 家族から共有データが届きました</span>
             <button onclick="declineIncomingSync()" class="close-circle">✕</button>
         </div>
         <div class="modal-body">
+            <div id="sync-receive-line-warn" class="warn-banner hidden">
+                ⚠️ LINE内ブラウザで開いています。普段のSafari/Chromeへ反映したい場合は、先に「Safari / 他のブラウザで開く」を選んでください。
+            </div>
             <div class="card">
                 <div style="font-size:14px; font-weight:800; margin-bottom:6px;">献立・買い出しデータを読み込みますか？</div>
-                <div id="sync-receive-meta" class="sub-text" style="font-weight:700; color:var(--ice-dark);"></div>
+                <div id="sync-receive-meta" class="sub-text" style="font-weight:700; color:var(--ice-dark); line-height:1.6;"></div>
                 <p class="sub-text" style="margin-top:6px;">※読み込むと現在のこの端末の献立・買い出しチェック・実費記録が上書きされます。</p>
             </div>
             <div id="sync-receive-pass-box" class="card hidden">
@@ -606,7 +616,7 @@
 </div>
 
 <!-- =========================================================
-     外部レシピデータ自動ローダー（並べて置くだけで自動合体）
+     外部レシピデータ自動ローダー（キャッシュ対策クエリ付き）
      ========================================================= -->
 <script>
     window.RECIPE_PACKS = {};
@@ -616,11 +626,11 @@
         }
     };
 </script>
-<script src="./recipes.js"></script>
-<script src="./recipes_add1.js"></script>
-<script src="./recipes_add2.js"></script>
-<script src="./recipes_add3.js"></script>
-<script src="./recipes_add4.js"></script>
+<script src="./recipes.js?v=20261220"></script>
+<script src="./recipes_add1.js?v=20261220"></script>
+<script src="./recipes_add2.js?v=20261220"></script>
+<script src="./recipes_add3.js?v=20261220"></script>
+<script src="./recipes_add4.js?v=20261220"></script>
 
 <script>
 // =========================================================================
@@ -655,6 +665,10 @@ let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
 let toastTimer = null, clearExpConfirmArmed = false, pendingIncomingHash = null;
 let aiSelectedSlot = 0, aiDraftRecipe = null, aiUseWebSearch = true, aiQuickCategory = 'lazy';
 let aiIsLoading = false, aiAbortController = null, aiRecentProposals = [], aiFallbackNotice = '';
+
+function isLineInAppBrowser() {
+    return /Line\//i.test(navigator.userAgent || '');
+}
 
 // =========================================================================
 // 2. 外部レシピファイル（recipes.js + add1〜add4）の自動統合＆展開
@@ -706,11 +720,9 @@ const RECIPES = (() => {
         return added;
     }
 
-    // 基本 recipes.js
     const baseCount = pushRawList(window.RAW_RECIPES);
     LOADED_PACK_SUMMARY.push({ key: 'base', file: 'recipes.js', label: '基本', count: baseCount, loaded: baseCount > 0 });
 
-    // 追加パック add1〜add4
     const packDefs = [
         { key: 'add1', file: 'recipes_add1.js', label: '第1弾(生鮮)' },
         { key: 'add2', file: 'recipes_add2.js', label: '第2弾(冷蔵)' },
@@ -723,7 +735,6 @@ const RECIPES = (() => {
         LOADED_PACK_SUMMARY.push({ key: pd.key, file: pd.file, label: pd.label, count: cnt, loaded: cnt > 0 });
     });
 
-    // お気に入りカスタム収録があれば合流
     if (Array.isArray(window.EXTRA_CUSTOM_RECIPES)) {
         window.EXTRA_CUSTOM_RECIPES.forEach(c => {
             if (c && c.id && !seenIds.has(c.id)) {
@@ -741,6 +752,10 @@ const RECIPES = (() => {
 function getTodayStr() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function getNowStamp() {
+    const d = new Date();
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 function getAutoSeason() {
     const m = new Date().getMonth() + 1;
@@ -761,6 +776,10 @@ function getAllRecipesPool() {
 function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
 
 function loadState() {
+    if (isLineInAppBrowser()) {
+        document.getElementById('line-browser-warn')?.classList.remove('hidden');
+    }
+
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
@@ -834,7 +853,6 @@ function generateWeeklyPlan(notify = true) {
         if (slot === kanitamaSlot && kanitamaRecipe) { newPlan.push(kanitamaRecipe); continue; }
         const tier = getFreshnessTierForSlot(slot), dow = getCycleDayOfWeek(slot), isBusy = !!state.busyDays[dow];
         let cand = poolBase.filter(r => !usedIds.has(r.id) && r.freshness === tier && isSeasonMatch(r, season));
-        // 後半枠は「下味冷凍」と「日持ち時短（最終日など）」をバランス良く選ぶ
         if (tier === 'late' && slot < 6) {
             const frozenOnly = cand.filter(r => r.isFrozenPrep);
             if (frozenOnly.length > 0) cand = frozenOnly;
@@ -906,17 +924,19 @@ function updateBudgetUI(prefix, estCost) {
 }
 
 function renderMenuTab() {
-    const plan = state.planIds.map(getRecipeById).filter(Boolean);
     const season = getActiveSeason();
     document.getElementById('header-season-pill').textContent = `${SEASON_META[season].label}モード`;
     document.getElementById('header-shopday-pill').textContent = `🛒 ${DAY_NAMES[state.shoppingDay]}曜買い出し`;
     document.getElementById('header-count-pill').textContent = `📚 全${getAllRecipesPool().length}品`;
-    if (plan.length !== 7) return;
 
-    const estCost = plan.reduce((s, r) => s + r.cost, 0);
-    const avgTime = Math.round(plan.reduce((s, r) => s + r.time, 0) / 7);
-    const avgSalt = (plan.reduce((s, r) => s + r.salt, 0) / 7).toFixed(1);
-    const frozenCount = plan.filter(r => r.isFrozenPrep).length;
+    const resolvedSlots = (state.planIds || []).map(id => ({ id, r: getRecipeById(id) }));
+    const validPlan = resolvedSlots.map(x => x.r).filter(Boolean);
+    if (resolvedSlots.length !== 7) return;
+
+    const estCost = validPlan.reduce((s, r) => s + r.cost, 0);
+    const avgTime = validPlan.length ? Math.round(validPlan.reduce((s, r) => s + r.time, 0) / validPlan.length) : 0;
+    const avgSalt = validPlan.length ? (validPlan.reduce((s, r) => s + r.salt, 0) / validPlan.length).toFixed(1) : '0.0';
+    const frozenCount = validPlan.filter(r => r.isFrozenPrep).length;
     updateBudgetUI('menu', estCost);
     document.getElementById('menu-stats-summary').textContent = `⏱平均${avgTime}分 / ❄️下味冷凍${frozenCount}日 / 🧂塩分${avgSalt}g`;
     document.getElementById('menu-budget-cap').textContent = `予算 ¥${(state.budget || 15000).toLocaleString()}`;
@@ -931,11 +951,18 @@ function renderMenuTab() {
     const kOpts = [{ val:null, label:'なし' }, ...monToSun.map(d => ({ val:d, label:DAY_NAMES[d] }))];
     document.getElementById('quick-kanitama-bar').innerHTML = kOpts.map(o => `<button onclick="setKanitamaDay(${o.val === null ? 'null' : o.val})" class="kanitama-chip ${state.kanitamaDay === o.val ? 'active' : ''}">${o.label}</button>`).join('');
 
-    document.getElementById('weekly-cards').innerHTML = plan.map((r, slot) => {
+    document.getElementById('weekly-cards').innerHTML = resolvedSlots.map(({ id, r }, slot) => {
         const dow = getCycleDayOfWeek(slot), dayCls = dow === 6 ? 'day-sat' : dow === 0 ? 'day-sun' : 'day-weekday';
+        if (!r) {
+            return `<div class="meal-card" style="border-color:#FECACA; background:#FEF2F2;">
+                <span class="day-badge ${dayCls}">${DAY_NAMES[dow]}曜 ${slot + 1}日目</span>
+                <div class="meal-title" style="color:#991B1B;">⚠️ 未読込のメニュー（ID: ${escapeHtml(id)}）</div>
+                <div class="sub-text" style="color:#7F1D1D;">この端末で追加レシピファイル（recipes_add1〜4.js）が読み込めていません。ブラウザを再読み込みしてください。</div>
+            </div>`;
+        }
         const isBusy = !!state.busyDays[dow], isFav = state.favorites.includes(r.id), isKanitamaFixed = state.kanitamaDay === dow && r.id === 'm_all1';
         const freshPill = r.isFrozenPrep ? `<span class="pill pill-ice">❄️ 下味冷凍</span>` : r.freshness === 'early' ? `<span class="pill pill-green">🐟 生鮮優先</span>` : r.freshness === 'late' ? `<span class="pill pill-ice">🥫 日持ち</span>` : `<span class="pill pill-gray">🥩 冷蔵</span>`;
-        const tomorrowRecipe = slot < 6 ? plan[slot + 1] : null;
+        const tomorrowRecipe = slot < 6 ? resolvedSlots[slot + 1].r : null;
         const thawReminder = tomorrowRecipe && tomorrowRecipe.isFrozenPrep ? `<div class="thaw-banner">🧊 明日の「${escapeHtml(tomorrowRecipe.name.replace(/^❄️/, '').split('＆')[0])}」を今夜冷蔵庫へ移して解凍！</div>` : '';
         const frozenTodayNote = r.isFrozenPrep ? `<div style="font-size:11px; color:var(--ice-dark); font-weight:700; margin-top:4px;">❄️ 解凍して焼く・煮るだけ（仕込み済み）</div>` : '';
         return `
@@ -1318,7 +1345,7 @@ function swapSingleDay(slotIdx) {
 }
 
 // =========================================================================
-// 12. 👨‍👩‍👧‍👦 家族端末同期（サーバーレス #sync=... ＋ 任意合言葉暗号化）
+// 12. 👨‍👩‍👧‍👦 家族端末同期（軽量化・不足レシピ検知・プレビュー表示対応）
 // =========================================================================
 function bytesToBase64Url(bytes) {
     let bin = '';
@@ -1326,8 +1353,9 @@ function bytesToBase64Url(bytes) {
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 function base64UrlToBytes(str) {
-    const pad = str.length % 4 ? '='.repeat(4 - (str.length % 4)) : '';
-    const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/') + pad);
+    const clean = str.replace(/\s+/g, '');
+    const pad = clean.length % 4 ? '='.repeat(4 - (clean.length % 4)) : '';
+    const bin = atob(clean.replace(/-/g, '+').replace(/_/g, '/') + pad);
     const out = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
@@ -1341,16 +1369,27 @@ function xorWithKey(bytes, pass) {
     return out;
 }
 function encodeSyncData(pass) {
-    // APIキーは絶対に共有データに含めない
-    const shareState = { ...state, geminiApiKey: '' };
-    const payload = JSON.stringify({ v: 1, ts: getTodayStr(), st: shareState });
+    // URL長肥大化を防ぐため、同期に必要なAIレシピのみ（今週献立とお気に入り）を厳選し、APIキーや不要UI状態は除外
+    const neededAiIds = new Set([...(state.planIds || []), ...(state.favorites || [])]);
+    const slimAiRecipes = (state.aiRecipes || []).filter(r => r && neededAiIds.has(r.id));
+    const shareState = {
+        seasonMode: state.seasonMode, shoppingDay: state.shoppingDay, startTiming: state.startTiming,
+        frozenDays: state.frozenDays, budget: state.budget, busyDays: state.busyDays, kanitamaDay: state.kanitamaDay,
+        leftovers: state.leftovers, customLeftovers: state.customLeftovers, allergens: state.allergens,
+        avoidLastWeek: state.avoidLastWeek, planIds: state.planIds, prepDone: state.prepDone,
+        shopChecked: state.shopChecked, seasoningToBuy: state.seasoningToBuy, seasoningBought: state.seasoningBought,
+        customShopItems: state.customShopItems, expenses: state.expenses, favorites: state.favorites,
+        aiRecipes: slimAiRecipes
+    };
+    const payload = JSON.stringify({ v: 2, ts: getNowStamp(), rc: RECIPES.length, st: shareState });
     const rawBytes = new TextEncoder().encode(payload);
     if (pass) return 'E1_' + bytesToBase64Url(xorWithKey(rawBytes, pass));
     return 'P1_' + bytesToBase64Url(rawBytes);
 }
 function decodeSyncData(code, pass) {
-    const isEnc = code.startsWith('E1_');
-    const body = (code.startsWith('E1_') || code.startsWith('P1_')) ? code.slice(3) : code;
+    const cleanCode = code.trim();
+    const isEnc = cleanCode.startsWith('E1_');
+    const body = (cleanCode.startsWith('E1_') || cleanCode.startsWith('P1_')) ? cleanCode.slice(3) : cleanCode;
     let bytes = base64UrlToBytes(body);
     if (isEnc) {
         if (!pass) throw new Error('合言葉が必要です');
@@ -1359,6 +1398,14 @@ function decodeSyncData(code, pass) {
     const parsed = JSON.parse(new TextDecoder().decode(bytes));
     if (!parsed || !parsed.st) throw new Error('データ形式エラー');
     return parsed;
+}
+function extractSyncCodeFromInput(raw) {
+    const s = String(raw || '').trim();
+    if (s.includes('#sync=')) {
+        return s.split('#sync=')[1].split(/[\s\r\n]/)[0].trim();
+    }
+    const m = s.match(/(?:E1_|P1_)[A-Za-z0-9_-]+/);
+    return m ? m[0] : s;
 }
 function getCurrentSyncUrl() {
     const pass = (document.getElementById('sync-passphrase')?.value || '').trim();
@@ -1383,10 +1430,10 @@ function refreshSyncPreview() {
     } catch (e) {}
 }
 function copySyncUrl() { const { url } = getCurrentSyncUrl(); copyTextFallback(url, '🔗 家族同期リンクをコピーしました！'); }
-function copySyncCode() { const { code } = getCurrentSyncUrl(); copyTextFallback(code, '📋 同期コードをコピーしました！'); }
+function copySyncCode() { const { code } = getCurrentSyncUrl(); copyTextFallback(code, '📋 同期コードをコピーしました！LINEでそのまま送れます'); }
 function shareSyncToLine() {
     const { url, isEnc } = getCurrentSyncUrl();
-    const msg = `🍳 今週の献立＆買い出しリストを共有します！\nリンクを開くとスマホに同期されます${isEnc ? '（合言葉あり）' : ''}。\n${url}`;
+    const msg = `🍳 今週の献立＆買い出しリスト（${getNowStamp()}時点）を共有します！\n※Safari/Chromeで開いて読み込んでください${isEnc ? '（合言葉あり）' : ''}。\n${url}`;
     window.open('https://line.me/R/msg/text/?' + encodeURIComponent(msg), '_blank');
 }
 function mergeAiRecipes(existing, incoming) {
@@ -1394,33 +1441,80 @@ function mergeAiRecipes(existing, incoming) {
     [...existing, ...incoming].forEach(r => { if (r && r.id) map.set(r.id, r); });
     return Array.from(map.values()).slice(-50);
 }
+function applyDecodedSync(decoded) {
+    const keepKey = state.geminiApiKey || '';
+    const keepHistory = state.history || [];
+    const mergedAi = mergeAiRecipes(state.aiRecipes || [], decoded.st.aiRecipes || []);
+    const incomingPlanIds = Array.isArray(decoded.st.planIds) ? decoded.st.planIds : [];
+
+    state = {
+        ...state,
+        ...decoded.st,
+        busyDays: { ...DEFAULT_STATE.busyDays, ...(decoded.st.busyDays || {}) },
+        history: Array.isArray(decoded.st.history) ? decoded.st.history : keepHistory,
+        aiRecipes: mergedAi,
+        geminiApiKey: keepKey
+    };
+    saveState();
+
+    // 受信側端末で不足しているレシピがないか厳密チェック
+    const missingIds = incomingPlanIds.filter(id => !getRecipeById(id));
+    switchTab('menu');
+    if (missingIds.length > 0) {
+        showToast(`⚠️ ${missingIds.length}品が未読込です。画面を再読み込みして177品にしてください！`);
+    } else {
+        showToast(`✅ 家族のデータ（${decoded.ts || '最新'}）を完全に同期しました！`);
+    }
+}
 function importFromSyncInput() {
     const raw = (document.getElementById('sync-import-input').value || '').trim();
     if (!raw) { showToast('⚠️ 同期コードまたはURLを貼り付けてください'); return; }
-    const code = raw.includes('#sync=') ? raw.split('#sync=')[1].trim() : raw;
+    const code = extractSyncCodeFromInput(raw);
     const pass = (document.getElementById('sync-passphrase').value || '').trim();
     try {
         const decoded = decodeSyncData(code, pass);
-        const keepKey = state.geminiApiKey || '';
-        const mergedAi = mergeAiRecipes(state.aiRecipes || [], decoded.st.aiRecipes || []);
-        state = { ...state, ...decoded.st, aiRecipes: mergedAi, geminiApiKey: keepKey };
-        saveState(); renderAll(); closeSyncModal();
-        showToast(`✅ 家族のデータを読み込みました（${decoded.ts || ''}）`);
-    } catch (e) { showToast('⚠️ 読み込み失敗：コードか合言葉を確認してください'); }
+        closeSyncModal();
+        applyDecodedSync(decoded);
+    } catch (e) { showToast('⚠️ 読み込み失敗：コードの欠けや合言葉を確認してください'); }
+}
+function buildSyncPreviewHtml(decoded) {
+    const tempAi = decoded.st.aiRecipes || [];
+    const ids = Array.isArray(decoded.st.planIds) ? decoded.st.planIds : [];
+    const missingCount = ids.filter(id => !RECIPES.find(r => r.id === id) && !tempAi.find(r => r.id === id)).length;
+    const sampleNames = ids.slice(0, 3).map((id, i) => {
+        const r = RECIPES.find(x => x.id === id) || tempAi.find(x => x.id === id);
+        return `${i + 1}日目：${r ? escapeHtml(r.name.split('＆')[0]) : '⚠️未読込(' + escapeHtml(id) + ')'}`;
+    });
+    let html = `共有日時：${escapeHtml(decoded.ts || '最新')}`;
+    if (decoded.rc) html += `（送信側 ${decoded.rc}品 / この端末 ${RECIPES.length}品）`;
+    if (sampleNames.length) html += `<br>${sampleNames.join('<br>')} ...ほか計${ids.length}日分`;
+    if (missingCount > 0) {
+        html += `<br><span style="color:#DC2626;">⚠️ この端末に無いメニューが${missingCount}品あります。先にページを再読み込みしてください。</span>`;
+    }
+    return html;
 }
 function checkIncomingSyncHash() {
     const hash = window.location.hash || '';
     if (!hash.startsWith('#sync=')) return;
-    const code = hash.slice(6).trim();
+    const code = extractSyncCodeFromInput(hash);
     if (!code) return;
     pendingIncomingHash = code;
+    if (isLineInAppBrowser()) {
+        document.getElementById('sync-receive-line-warn')?.classList.remove('hidden');
+    }
     const isEnc = code.startsWith('E1_');
     const passBox = document.getElementById('sync-receive-pass-box'), metaEl = document.getElementById('sync-receive-meta');
-    if (isEnc) { passBox.classList.remove('hidden'); metaEl.textContent = '🔒 合言葉で保護された共有データです'; }
-    else {
+    if (isEnc) {
+        passBox.classList.remove('hidden');
+        metaEl.textContent = '🔒 合言葉で保護された共有データです';
+    } else {
         passBox.classList.add('hidden');
-        try { const prev = decodeSyncData(code, ''); metaEl.textContent = `共有日時：${prev.ts || '最新'}（7日分の献立・買い出し・実費）`; }
-        catch (e) { metaEl.textContent = '共有データを受信しました'; }
+        try {
+            const prev = decodeSyncData(code, '');
+            metaEl.innerHTML = buildSyncPreviewHtml(prev);
+        } catch (e) {
+            metaEl.textContent = '⚠️ 共有リンクが途中で切れている可能性があります（同期コードでのコピー＆貼り付けをお試しください）';
+        }
     }
     document.getElementById('sync-receive-modal').classList.remove('hidden');
 }
@@ -1429,15 +1523,11 @@ function acceptIncomingSync() {
     const pass = (document.getElementById('sync-receive-pass').value || '').trim();
     try {
         const decoded = decodeSyncData(pendingIncomingHash, pass);
-        const keepKey = state.geminiApiKey || '';
-        const mergedAi = mergeAiRecipes(state.aiRecipes || [], decoded.st.aiRecipes || []);
-        state = { ...state, ...decoded.st, aiRecipes: mergedAi, geminiApiKey: keepKey };
-        saveState(); renderAll();
         document.getElementById('sync-receive-modal').classList.add('hidden');
         pendingIncomingHash = null;
         if (window.history && window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + window.location.search);
-        showToast('✅ 家族の献立・買い出しデータを同期しました！');
-    } catch (e) { showToast('⚠️ 合言葉が違うか、データが壊れています'); }
+        applyDecodedSync(decoded);
+    } catch (e) { showToast('⚠️ 合言葉が違うか、リンクが途中で切れています'); }
 }
 function declineIncomingSync() {
     document.getElementById('sync-receive-modal').classList.add('hidden');
@@ -1497,19 +1587,16 @@ function openAiModal(slotIdx) {
     document.getElementById('ai-modal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
 }
-
 function closeAiModal() {
     cancelAiRequest(true);
     document.getElementById('ai-modal').classList.add('hidden');
     document.body.style.overflow = '';
 }
-
 function toggleAiWebSearch(checked) { aiUseWebSearch = !!checked; updateAiButtonLabel(); }
 function updateAiButtonLabel() {
     const btn = document.getElementById('ai-generate-btn');
     if (btn) btn.textContent = aiUseWebSearch ? '🌐 ネット検索＆AIで献立を提案してもらう' : '✨ AIに献立を提案してもらう';
 }
-
 function renderAiSlotSelector() {
     const grid = document.getElementById('ai-slot-grid');
     grid.innerHTML = [0,1,2,3,4,5,6].map(slot => {
@@ -1524,7 +1611,6 @@ function renderAiSlotSelector() {
     document.getElementById('ai-current-menu-box').textContent = cur ? `現在の献立：${cur.name}` : '現在の献立：未設定';
 }
 function selectAiSlot(slot) { aiSelectedSlot = slot; renderAiSlotSelector(); }
-
 function renderAiQuickArea() {
     document.getElementById('ai-cat-tabs').innerHTML = Object.entries(AI_QUICK_CATEGORIES).map(([k, v]) =>
         `<button type="button" onclick="setAiQuickCategory('${k}')" class="ai-cat-tab ${aiQuickCategory === k ? 'active' : ''}">${v.label}</button>`
@@ -1549,7 +1635,6 @@ function applyAiQuickPrompt(catKey, idx) {
     }
     inp.focus();
 }
-
 function renderAiModalFooter() {
     const foot = document.getElementById('ai-modal-foot');
     if (aiDraftRecipe) {
@@ -1568,7 +1653,6 @@ function renderAiModalFooter() {
         foot.innerHTML = `<button onclick="closeAiModal()" class="btn-dismiss" style="width:100%;">✕ 変更せず終了</button>`;
     }
 }
-
 function cancelAiRequest(silent = false) {
     if (aiAbortController) { try { aiAbortController.abort(); } catch (e) {} aiAbortController = null; }
     aiIsLoading = false;
@@ -1584,7 +1668,6 @@ async function requestAiRecipe(isRetry = false) {
     if (!promptText) { showToast('💬 ご要望や余っている食材を入力してください'); return; }
 
     const apiKey = (state.geminiApiKey || '').trim();
-    // プレビュー環境以外でキー未設定ならわかりやすく案内
     const isLocalOrGithub = window.location.protocol === 'file:' || window.location.hostname.includes('github.io') || window.location.hostname === 'localhost';
     if (!apiKey && isLocalOrGithub) {
         const errBox = document.getElementById('ai-error-box');
@@ -1624,19 +1707,19 @@ async function requestAiRecipe(isRetry = false) {
 ・すでに今週入っている・直近で提案した料理（これらと絶対に被らない別ジャンル・別料理にしてください）：${avoidTitles.join(' / ')}
 ・今回のバリエーション切り口ヒント（要望と矛盾しない範囲で参考に）：${randomAngle}
 ・ボリューム：特に節約指定や軽食指定がなければ4人前たっぷり（魚4切れ／肉400〜500g目安）。予算指定（例:700円以内）やカップ麺指定があればユーザー要望を最優先。
-・出力は必ず以下のJSONオブジェクトのみ（前後の解説文やマークダウン記号は極力不要）：
+・出力は必ず以下のJSONオブジェクトのみ：
 {
   "name": "絵文字付きメニュー名（主菜＆副菜・汁物）",
   "category": "meat または fish または tofu_egg または quick",
-  "seasons": ["all"] または ["spring"] 等（食材から自動判定）,
+  "seasons": ["all"] または ["spring"] 等,
   "freshness": "early または mid または late",
   "isFrozenPrep": true または false,
   "isQuick": true または false,
-  "cost": 整数（4人分目安円）,
-  "time": 整数（調理時間分）,
-  "kcal": 整数（大人1人目安kcal）,
-  "salt": 小数（大人1人目安塩分g）,
-  "kidTip": "2歳・5歳向けの取り分け・減塩・食べやすくするコツ（80文字程度）",
+  "cost": 整数,
+  "time": 整数,
+  "kcal": 整数,
+  "salt": 小数,
+  "kidTip": "2歳・5歳向けの取り分け・減塩コツ",
   "allergens": ["該当アレルゲン"],
   "ingredients": [{"name":"食材名","qty":数値,"unit":"単位","aisle":"野菜 または 肉 または 魚 または 卵・豆腐・乳 または その他"}],
   "seasonings": ["しょうゆ 大さじ2"],
@@ -1644,7 +1727,7 @@ async function requestAiRecipe(isRetry = false) {
   "prep": null または {"prepTimeMin":5,"bagIngredients":["鶏もも 500g"],"bagSeasonings":["しょうゆ 大さじ2"],"prepSteps":["切る","揉み込む","冷凍"],"storageNote":"冷凍で約3週間","thawTip":"前夜に冷蔵庫へ"}
 }`;
 
-    const userPrompt = `【ユーザーのご要望】\n${promptText}\n\n※前回の案やありきたりな定番（毎回同じ生姜焼きや麻婆等）に偏らず、ネット上の豊富なレシピの知恵も活かして魅力的な1品を提案してください。`;
+    const userPrompt = `【ユーザーのご要望】\n${promptText}\n\n※前回の案やありきたりな定番に偏らず、ネット上の豊富なレシピの知恵も活かして魅力的な1品を提案してください。`;
 
     try {
         let result = null;
@@ -1691,11 +1774,8 @@ async function callGeminiApi(apiKey, systemPrompt, userPrompt, useSearch, signal
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
         generationConfig: { temperature: 1.05, topP: 0.95 }
     };
-    if (useSearch) {
-        body.tools = [{ google_search: {} }];
-    } else {
-        body.generationConfig.responseMimeType = 'application/json';
-    }
+    if (useSearch) body.tools = [{ google_search: {} }];
+    else body.generationConfig.responseMimeType = 'application/json';
 
     const res = await fetch(url, {
         method: 'POST',
@@ -1735,14 +1815,10 @@ function extractJsonFromText(text) {
 
 function normalizeAiRecipe(raw, sources, usedWebSearch) {
     const validSeasons = ['spring', 'summer', 'autumn', 'winter', 'all'];
-    const seasons = Array.isArray(raw.seasons) && raw.seasons.length
-        ? raw.seasons.filter(s => validSeasons.includes(s))
-        : ['all'];
+    const seasons = Array.isArray(raw.seasons) && raw.seasons.length ? raw.seasons.filter(s => validSeasons.includes(s)) : ['all'];
     const validAisles = ['野菜', '肉', '魚', '卵・豆腐・乳', 'その他'];
     const ingredients = Array.isArray(raw.ingredients) ? raw.ingredients.map(i => ({
-        name: String(i.name || '食材'),
-        qty: Number(i.qty) || 1,
-        unit: String(i.unit || '個'),
+        name: String(i.name || '食材'), qty: Number(i.qty) || 1, unit: String(i.unit || '個'),
         aisle: validAisles.includes(i.aisle) ? i.aisle : 'その他'
     })) : [];
     const isFrozen = !!raw.isFrozenPrep && !!raw.prep;
@@ -1816,20 +1892,14 @@ function adoptAiRecipe(addToFavorites) {
     const recipe = aiDraftRecipe;
     state.aiRecipes = state.aiRecipes || [];
     state.aiRecipes.push(recipe);
-    if (addToFavorites && !state.favorites.includes(recipe.id)) {
-        state.favorites.push(recipe.id);
-    }
+    if (addToFavorites && !state.favorites.includes(recipe.id)) state.favorites.push(recipe.id);
     state.planIds[aiSelectedSlot] = recipe.id;
 
-    // 肥大化防止：現在献立にもお気に入りにも入っていない古いAIレシピを整理
     const keepIds = new Set([...state.planIds, ...state.favorites]);
     if (state.aiRecipes.length > 40) {
         state.aiRecipes = state.aiRecipes.filter((r, idx) => keepIds.has(r.id) || idx >= state.aiRecipes.length - 15);
     }
-
-    saveState();
-    renderAll();
-    closeAiModal();
+    saveState(); renderAll(); closeAiModal();
     const dowLabel = DAY_NAMES[getCycleDayOfWeek(aiSelectedSlot)];
     showToast(addToFavorites
         ? `⭐ ${dowLabel}曜に採用＆自動作成の定番レパートリーに追加しました！`
@@ -1887,7 +1957,7 @@ function showToast(msg) {
     el.textContent = msg;
     el.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
 window.addEventListener('hashchange', checkIncomingSyncHash);
