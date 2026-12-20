@@ -1,1 +1,1897 @@
 
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>家族の1週間献立ナビ Pro</title>
+    <style>
+        /* =========================================================
+           デザインシステム（モバイルファースト・オフライン完結）
+           ========================================================= */
+        :root {
+            --bg-outer: #ECEAE4; --bg-app: #F8F7F4; --bg-card: #FFFFFF;
+            --text-main: #33302E; --text-sub: #6E6A66; --text-muted: #9E9994;
+            --coral: #E86A33; --coral-dark: #CC5623; --coral-light: #FFF1EB;
+            --green: #2E8B57; --green-dark: #236E44; --green-light: #EAF6EF;
+            --ice: #2B7A9B; --ice-dark: #1F5D78; --ice-light: #EAF5FA;
+            --amber: #D97706; --amber-light: #FEF3C7; --rose: #DC2626; --rose-light: #FEE2E2;
+            --border: #EAE6DF; --border-light: #F2EFEA;
+            --radius-lg: 16px; --radius-md: 12px; --radius-sm: 8px;
+            --shadow-sm: 0 2px 8px rgba(51, 48, 46, 0.05);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif; background: var(--bg-outer); color: var(--text-main); line-height: 1.5; font-size: 14px; overflow-x: hidden; }
+        button, input, select, textarea { font-family: inherit; color: inherit; }
+        button { cursor: pointer; border: none; background: none; transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease; }
+        button:active { transform: scale(0.97); }
+        .hidden { display: none !important; }
+        .app-shell { max-width: 480px; min-height: 100vh; margin: 0 auto; background: var(--bg-app); box-shadow: 0 0 32px rgba(0,0,0,0.08); position: relative; padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+        #toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-12px); width: 90%; max-width: 440px; background: rgba(51,48,46,0.96); color: #fff; font-size: 13px; font-weight: 700; padding: 12px 16px; border-radius: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); text-align: center; z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease; }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .sticky-header { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.96); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 12px 14px; }
+        .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .app-title { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 5px; letter-spacing: -0.02em; }
+        .pro-badge { background: var(--coral); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 6px; font-weight: 700; }
+        .sub-text { font-size: 11px; color: var(--text-sub); }
+        .btn-primary { background: var(--coral); color: #fff; font-weight: 700; font-size: 13px; padding: 10px 14px; min-height: 44px; border-radius: var(--radius-md); box-shadow: 0 2px 8px rgba(232,106,51,0.3); display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+        .btn-primary:hover { background: var(--coral-dark); }
+        .btn-ice { background: var(--ice); color: #fff; font-weight: 700; font-size: 13px; padding: 10px 14px; min-height: 44px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+        .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text-main); font-weight: 700; font-size: 12px; padding: 9px 12px; min-height: 44px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+        .btn-line { background: #06C755; color: #fff; font-weight: 700; font-size: 12px; padding: 9px 12px; min-height: 44px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+        .btn-dismiss { background: #F3F2EE; border: 1px solid #D6D3CD; color: var(--text-main); font-weight: 800; font-size: 12.5px; padding: 9px 12px; min-height: 42px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+        .main-content { padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px; box-shadow: var(--shadow-sm); }
+        .pill { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+        .pill-coral { background: var(--coral-light); color: var(--coral-dark); }
+        .pill-green { background: var(--green-light); color: var(--green-dark); }
+        .pill-ice { background: var(--ice-light); color: var(--ice-dark); }
+        .pill-amber { background: var(--amber-light); color: #B45309; }
+        .pill-rose { background: var(--rose-light); color: var(--rose); }
+        .pill-gray { background: #F2EFEA; color: var(--text-sub); }
+        .pill-ai { background: #EDE9FE; color: #5B21B6; }
+        .budget-box { background: var(--bg-app); border: 1px solid var(--border); border-radius: 14px; padding: 10px; margin-top: 10px; }
+        .budget-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+        .budget-cell { background: #fff; border: 1px solid var(--border-light); border-radius: 10px; padding: 6px 4px; text-align: center; }
+        .budget-label { font-size: 10px; color: var(--text-sub); font-weight: 700; }
+        .budget-val { font-size: 14px; font-weight: 800; margin-top: 1px; }
+        .val-coral { color: var(--coral); } .val-green { color: var(--green); } .val-amber { color: var(--amber); } .val-rose { color: var(--rose); }
+        .progress-track { width: 100%; height: 7px; background: #E5E0D8; border-radius: 999px; overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease, background-color 0.3s ease; }
+        .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 8px; }
+        .day-toggle-btn { min-height: 44px; border-radius: 10px; font-size: 12px; font-weight: 700; background: var(--bg-app); border: 1px solid var(--border); color: var(--text-sub); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+        .day-toggle-btn.active-amber { background: #FDE68A; border-color: #D97706; color: #78350F; }
+        .day-toggle-btn.active-coral { background: var(--coral); border-color: var(--coral-dark); color: #fff; }
+        .day-toggle-btn.active-ai { background: #6366F1; border-color: #4F46E5; color: #fff; }
+        .meal-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 13px; box-shadow: var(--shadow-sm); cursor: pointer; }
+        .meal-card:active { transform: scale(0.985); }
+        .day-badge { color: #fff; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; }
+        .day-weekday { background: var(--coral); } .day-sat { background: #2563EB; } .day-sun { background: #E11D48; }
+        .meal-title { font-size: 15px; font-weight: 800; color: var(--text-main); margin: 8px 0 6px; line-height: 1.4; }
+        .thaw-banner { margin-top: 8px; background: var(--ice-light); border: 1px solid #C2E0EE; color: var(--ice-dark); font-size: 11px; font-weight: 700; padding: 7px 10px; border-radius: 10px; display: flex; align-items: center; gap: 6px; }
+        .fav-btn { font-size: 22px; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+        .fav-btn.on { color: #F59E0B; } .fav-btn.off { color: #D6D3D1; }
+        .prep-card { background: #fff; border: 1.5px solid #C5DFEB; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); }
+        .prep-card.done { opacity: 0.68; border-color: var(--border); }
+        .prep-head { background: var(--ice-light); padding: 12px 14px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #D3E8F2; cursor: pointer; }
+        .prep-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+        .prep-seasoning-box { background: #FFFBF2; border: 1px solid #F3DFB6; border-radius: 10px; padding: 10px 12px; }
+        .shop-section { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); }
+        .shop-head { padding: 10px 14px; font-size: 13px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+        .head-veg { background: #EAF6EF; color: #1E633D; } .head-meat { background: #FEE2E2; color: #991B1B; }
+        .head-fish { background: #EAF5FA; color: #1F5D78; } .head-dairy { background: #FEF3C7; color: #92400E; }
+        .head-other { background: #F3E8FF; color: #6B21A8; } .head-custom { background: #FCE7F3; color: #9D174D; }
+        .head-seasoning { background: #FFF7ED; color: #9A3412; }
+        .shop-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; border-bottom: 1px solid var(--border-light); min-height: 48px; gap: 10px; cursor: pointer; }
+        .shop-row:last-child { border-bottom: none; }
+        .big-check { width: 22px; height: 22px; accent-color: var(--green); flex-shrink: 0; }
+        .ice-check { width: 24px; height: 24px; accent-color: var(--ice); flex-shrink: 0; }
+        .strike { text-decoration: line-through; color: var(--text-muted) !important; }
+        .input-field { width: 100%; min-height: 44px; background: var(--bg-app); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 14px; outline: none; }
+        .input-field:focus { border-color: var(--coral); background: #fff; }
+        .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+        .chip-btn { min-height: 36px; padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--bg-app); border: 1px solid var(--border); color: var(--text-sub); }
+        .chip-btn.active-coral { background: var(--coral); border-color: var(--coral-dark); color: #fff; }
+        .chip-btn.active-green { background: var(--green); border-color: var(--green-dark); color: #fff; }
+        .chip-btn.active-ice { background: var(--ice); border-color: var(--ice-dark); color: #fff; }
+        .chip-btn.active-rose { background: var(--rose); border-color: #B91C1C; color: #fff; }
+        .seg-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .seg-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .seg-btn { min-height: 44px; border-radius: 10px; font-size: 12px; font-weight: 700; background: var(--bg-app); border: 1px solid var(--border); color: var(--text-sub); padding: 6px; }
+        .seg-btn.active { background: var(--coral); border-color: var(--coral-dark); color: #fff; }
+        .seg-btn.active-ice { background: var(--ice); border-color: var(--ice-dark); color: #fff; }
+        .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: rgba(255,255,255,0.97); backdrop-filter: blur(10px); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 30; box-shadow: 0 -4px 16px rgba(0,0,0,0.05); }
+        .nav-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; border-radius: 10px; color: var(--text-muted); font-size: 10px; font-weight: 700; gap: 2px; }
+        .nav-btn .nav-icon { font-size: 19px; line-height: 1.1; }
+        .nav-btn.active { color: var(--coral); background: var(--coral-light); }
+        .nav-badge { position: absolute; top: 2px; right: 10px; background: var(--ice); color: #fff; font-size: 10px; font-weight: 800; min-width: 18px; height: 18px; border-radius: 999px; display: flex; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid #fff; }
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.52); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+        .modal-sheet { background: var(--bg-app); width: 100%; max-width: 480px; height: 92vh; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden; animation: slideUp 0.22s ease-out; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .modal-head { background: #fff; padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+        .modal-body { padding: 14px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+        .modal-foot { background: #fff; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); display: flex; gap: 8px; flex-shrink: 0; }
+        .modal-foot-col { flex-direction: column; gap: 7px; }
+        .modal-foot-row { display: flex; gap: 8px; width: 100%; }
+        .close-circle { width: 38px; height: 38px; border-radius: 50%; background: #F2EFEA; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+        .step-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; }
+        .step-num { width: 22px; height: 22px; border-radius: 50%; background: var(--coral); color: #fff; font-weight: 800; font-size: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+        .link-btn { font-size: 11px; color: var(--text-sub); text-decoration: underline; padding: 4px 6px; }
+        .seasoning-toggle-btn { min-height: 36px; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800; border: 1px solid var(--border); background: var(--bg-app); color: var(--text-sub); white-space: nowrap; }
+        .seasoning-toggle-btn.to-buy { background: var(--coral); border-color: var(--coral-dark); color: #fff; }
+        .kanitama-chip { min-height: 36px; padding: 4px 8px; border-radius: 10px; font-size: 11.5px; font-weight: 800; background: var(--bg-app); border: 1px solid var(--border); color: var(--text-sub); }
+        .kanitama-chip.active { background: #EF4444; border-color: #B91C1C; color: #fff; }
+        .sync-textarea { width: 100%; min-height: 76px; background: var(--bg-app); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 12px; font-family: monospace; resize: vertical; }
+        .btn-ai { background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%); color: #fff; font-weight: 800; font-size: 13px; padding: 10px 14px; min-height: 44px; border-radius: var(--radius-md); box-shadow: 0 3px 10px rgba(99,102,241,0.28); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-ai:disabled { opacity: 0.6; pointer-events: none; }
+        .ai-banner-btn { width: 100%; background: linear-gradient(135deg, #EEF2FF 0%, #F5F3FF 100%); border: 1.5px solid #C7D2FE; border-radius: var(--radius-lg); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; box-shadow: var(--shadow-sm); }
+        .ai-spinner { width: 30px; height: 30px; border: 3px solid #E0E7FF; border-top-color: #6366F1; border-radius: 50%; animation: aiSpin 0.8s linear infinite; margin: 0 auto 10px; }
+        @keyframes aiSpin { to { transform: rotate(360deg); } }
+        .ai-search-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #EEF2FF; border: 1px solid #C7D2FE; border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; cursor: pointer; }
+        .ai-cat-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0 6px; }
+        .ai-cat-tab { min-height: 34px; padding: 4px 2px; border-radius: 8px; font-size: 11px; font-weight: 800; background: var(--bg-app); border: 1px solid var(--border); color: var(--text-sub); white-space: nowrap; }
+        .ai-cat-tab.active { background: #6366F1; border-color: #4F46E5; color: #fff; }
+        .ai-source-link { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 8px; background: #EFF6FF; border: 1px solid #BFDBFE; color: #1D4ED8; font-size: 11px; font-weight: 700; text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="toast">通知</div>
+
+    <!-- ===================================================== -->
+    <!-- TAB 1: 📅 献立                                         -->
+    <!-- ===================================================== -->
+    <div id="tab-menu" class="tab-view">
+        <header class="sticky-header">
+            <div class="row-between">
+                <div>
+                    <h1 class="app-title">🍳 家族の1週間献立ナビ <span class="pro-badge">Pro</span></h1>
+                    <div style="display:flex; gap:5px; margin-top:4px; flex-wrap:wrap;">
+                        <button onclick="switchTab('settings')" id="header-season-pill" class="pill pill-green">❄️ 冬モード</button>
+                        <button onclick="switchTab('settings')" id="header-shopday-pill" class="pill pill-ice">🛒 日曜買い出し</button>
+                        <button onclick="switchTab('settings')" id="header-count-pill" class="pill pill-gray">📚 0品</button>
+                    </div>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center;">
+                    <button onclick="openSyncModal()" class="btn-outline" style="padding:8px 10px; font-size:11.5px; border-color:#C5DFEB; color:var(--ice-dark); background:var(--ice-light);">👨‍👩‍👧‍👦 同期</button>
+                    <button onclick="generateWeeklyPlan(true)" class="btn-primary">✨ 自動作成</button>
+                </div>
+            </div>
+            <div class="budget-box" onclick="switchTab('shopping')" style="cursor:pointer;">
+                <div class="budget-grid">
+                    <div class="budget-cell"><div class="budget-label">予定目安(7日)</div><div id="menu-est-cost" class="budget-val">¥0</div></div>
+                    <div class="budget-cell"><div class="budget-label">実費合計 ✎</div><div id="menu-actual-cost" class="budget-val val-coral">¥0</div></div>
+                    <div class="budget-cell"><div id="menu-remain-label" class="budget-label">残り予算</div><div id="menu-remain-val" class="budget-val val-green">¥0</div></div>
+                </div>
+                <div class="progress-track"><div id="menu-progress-bar" class="progress-fill" style="width:0%; background:var(--green);"></div></div>
+                <div class="row-between" style="margin-top:6px; font-size:11px; color:var(--text-sub); font-weight:700;">
+                    <span id="menu-stats-summary">⏱平均0分 / ❄️冷凍0日 / 🧂塩分0g</span>
+                    <span id="menu-budget-cap">予算 ¥15,000</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="card" style="padding:12px 14px;">
+                <div class="row-between">
+                    <span style="font-size:12px; font-weight:800;">⚡ 忙しい日（タップで10〜15分時短優先）</span>
+                    <button onclick="switchTab('prep')" id="menu-prep-shortcut" class="pill pill-ice">🔪 仕込みへ ›</button>
+                </div>
+                <div id="quick-busy-bar" class="days-grid"></div>
+                <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+                    <div class="row-between" style="margin-bottom:6px;">
+                        <span style="font-size:12px; font-weight:800;">🦀 かに玉の日（固定）</span>
+                        <span id="menu-kanitama-status" class="sub-text" style="font-weight:700;">設定なし</span>
+                    </div>
+                    <div id="quick-kanitama-bar" class="chip-wrap"></div>
+                </div>
+            </div>
+
+            <button onclick="openAiModal(null)" class="ai-banner-btn">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                    <span style="font-size:24px; line-height:1;">🤖</span>
+                    <div style="min-width:0;">
+                        <div style="font-size:13.5px; font-weight:800; color:#4338CA;">AI＆ネット検索で献立相談</div>
+                        <div class="sub-text" style="color:#6366F1;">「野菜たっぷり」「700円以内」「カップ麺」「余り物」など自由検索</div>
+                    </div>
+                </div>
+                <span class="pill pill-ai" style="padding:5px 10px;">相談する ›</span>
+            </button>
+
+            <div class="row-between">
+                <span style="font-size:14px; font-weight:800;">📅 買い出しサイクル順の夕食（タップで詳細）</span>
+                <button onclick="saveCurrentToHistory(true)" class="pill pill-coral" style="padding:5px 10px;">💾 履歴保存</button>
+            </div>
+            <div id="weekly-cards" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </main>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- TAB 2: 🔪 仕込み                                       -->
+    <!-- ===================================================== -->
+    <div id="tab-prep" class="tab-view hidden">
+        <header class="sticky-header">
+            <div class="row-between" style="margin-bottom:8px;">
+                <div>
+                    <h2 id="prep-header-title" class="app-title">🔪 日曜のまとめて仕込み</h2>
+                    <p class="sub-text">買い物から帰って一気に下味冷凍！平日は焼く・煮るだけ</p>
+                </div>
+                <span id="prep-total-time" class="pill pill-ice">合計 約0分</span>
+            </div>
+            <div class="row-between" style="margin-bottom:6px; font-size:12px; font-weight:700;">
+                <span id="prep-progress-text" style="color:var(--ice-dark);">完了 0 / 0品</span>
+                <button onclick="resetPrepChecks()" class="link-btn">チェック全解除</button>
+            </div>
+            <div class="progress-track"><div id="prep-progress-bar" class="progress-fill" style="width:0%; background:var(--ice);"></div></div>
+        </header>
+        <main class="main-content"><div id="prep-list" style="display:flex; flex-direction:column; gap:12px;"></div></main>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- TAB 3: 🛒 買い出し＆実費                               -->
+    <!-- ===================================================== -->
+    <div id="tab-shopping" class="tab-view hidden">
+        <header class="sticky-header">
+            <div class="row-between" style="margin-bottom:8px;">
+                <div>
+                    <h2 class="app-title">🛒 買い出し＆実費管理</h2>
+                    <p class="sub-text">調味料・お米は除外｜売り場別に自動合算</p>
+                </div>
+                <span id="shop-progress-pill" class="pill pill-green">0 / 0</span>
+            </div>
+            <div class="seg-grid-2" style="margin-bottom:6px;">
+                <button onclick="shareToLine()" class="btn-line">💬 LINEで送る</button>
+                <button onclick="copyShoppingText()" class="btn-outline">📋 テキストコピー</button>
+            </div>
+            <div class="row-between" style="font-size:12px;">
+                <label style="display:flex; align-items:center; gap:6px; font-weight:700; color:var(--text-sub); cursor:pointer;">
+                    <input type="checkbox" id="share-unchecked-only" checked style="width:18px; height:18px; accent-color:var(--green);">未購入のみ共有
+                </label>
+                <button onclick="resetShoppingChecks()" class="link-btn">チェック全解除</button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <section class="card" style="border-color:#F5C6AA; background:#FFFDFB;">
+                <div class="row-between" onclick="toggleExpensePanel()" style="cursor:pointer;">
+                    <span style="font-size:14px; font-weight:800;">💰 実際の買い物金額トラッカー</span>
+                    <span id="expense-toggle-label" style="font-size:12px; font-weight:700; color:var(--coral);">▲ 閉じる</span>
+                </div>
+                <div class="budget-box">
+                    <div class="budget-grid">
+                        <div class="budget-cell"><div class="budget-label">予定目安</div><div id="shop-est-cost" class="budget-val">¥0</div></div>
+                        <div class="budget-cell"><div class="budget-label">実費合計</div><div id="shop-actual-cost" class="budget-val val-coral">¥0</div></div>
+                        <div class="budget-cell"><div id="shop-remain-label" class="budget-label">残り予算</div><div id="shop-remain-val" class="budget-val val-green">¥0</div></div>
+                    </div>
+                    <div class="progress-track"><div id="shop-progress-bar" class="progress-fill" style="width:0%; background:var(--green);"></div></div>
+                </div>
+                <div id="expense-panel-body" style="margin-top:12px;">
+                    <form onsubmit="addExpenseRecord(event)">
+                        <div class="seg-grid-2" style="margin-bottom:8px;">
+                            <div><label class="sub-text" style="font-weight:700; display:block; margin-bottom:3px;">買い物した日</label><input type="date" id="exp-date" class="input-field" required></div>
+                            <div><label class="sub-text" style="font-weight:700; display:block; margin-bottom:3px;">金額（円）</label><input type="text" id="exp-amount" inputmode="numeric" pattern="[0-9]*" placeholder="例: 6480" class="input-field" required></div>
+                        </div>
+                        <div style="margin-bottom:8px;"><input type="text" id="exp-memo" placeholder="メモ（例：週末まとめ買い、牛乳買い足し）" class="input-field"></div>
+                        <div class="chip-wrap" style="margin-bottom:10px;">
+                            <button type="button" onclick="fillMemo('週末まとめ買い')" class="chip-btn">週末まとめ買い</button>
+                            <button type="button" onclick="fillMemo('スーパー買い足し')" class="chip-btn">スーパー買い足し</button>
+                            <button type="button" onclick="fillMemo('ドラッグストア')" class="chip-btn">ドラッグストア</button>
+                            <button type="button" onclick="fillMemo('八百屋・魚屋')" class="chip-btn">八百屋・魚屋</button>
+                        </div>
+                        <button type="submit" class="btn-primary" style="width:100%;">＋ 金額を追記する</button>
+                    </form>
+                    <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+                        <div class="row-between" style="margin-bottom:6px;">
+                            <span style="font-size:12px; font-weight:800;">🧾 今週の買い物記録</span>
+                            <button id="clear-exp-btn" onclick="handleClearExpensesClick()" class="link-btn" style="color:var(--rose);">今週の記録をクリア</button>
+                        </div>
+                        <div id="expense-list"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div style="font-size:13px; font-weight:800; margin-bottom:8px;">🛍️ 夕食以外の買い物・日用品を追加</div>
+                <form onsubmit="addCustomItem(event)" style="display:flex; gap:8px; margin-bottom:10px;">
+                    <input id="custom-item-input" type="text" placeholder="例：牛乳 2本、おむつ L" class="input-field" style="flex:1;">
+                    <button type="submit" class="btn-primary">追加</button>
+                </form>
+                <div class="chip-wrap">
+                    <button onclick="quickAddCustom('牛乳')" class="chip-btn">+ 牛乳</button>
+                    <button onclick="quickAddCustom('食パン')" class="chip-btn">+ 食パン</button>
+                    <button onclick="quickAddCustom('納豆')" class="chip-btn">+ 納豆</button>
+                    <button onclick="quickAddCustom('ヨーグルト')" class="chip-btn">+ ヨーグルト</button>
+                    <button onclick="quickAddCustom('バナナ')" class="chip-btn">+ バナナ</button>
+                    <button onclick="quickAddCustom('おむつ')" class="chip-btn">+ おむつ</button>
+                    <button onclick="quickAddCustom('ティッシュ')" class="chip-btn">+ ティッシュ</button>
+                    <button onclick="quickAddCustom('冷凍保存袋(M)')" class="chip-btn">+ 冷凍保存袋(M)</button>
+                </div>
+            </section>
+
+            <div id="shopping-sections" style="display:flex; flex-direction:column; gap:12px;"></div>
+            <div id="seasoning-section"></div>
+        </main>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- TAB 4: ⭐ お気入り・履歴                               -->
+    <!-- ===================================================== -->
+    <div id="tab-favorites" class="tab-view hidden">
+        <header class="sticky-header">
+            <h2 class="app-title">⭐ お気入り・履歴</h2>
+            <p class="sub-text">人気メニューの保存・過去4週間の履歴復元</p>
+        </header>
+        <main class="main-content">
+            <section>
+                <div class="row-between" style="margin-bottom:6px;">
+                    <span style="font-size:14px; font-weight:800;">★ お気に入り＆マイ定番レパートリー</span>
+                    <span id="fav-count" class="sub-text" style="font-weight:700;">0件</span>
+                </div>
+                <div style="background:#EEF2FF; border:1px solid #C7D2FE; border-radius:10px; padding:8px 10px; margin-bottom:8px; font-size:11.5px; color:#4338CA; font-weight:700;">
+                    ✨ AI・ネット検索で見つけたメニューを★お気に入り登録すると、季節・時短・冷凍に自動分類され「✨ 自動作成」の定番候補に追加されます！
+                </div>
+                <div id="favorites-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </section>
+            <section>
+                <div class="row-between" style="margin-bottom:8px;">
+                    <span style="font-size:14px; font-weight:800;">📜 過去の献立履歴（最大4週分）</span>
+                    <button onclick="clearHistory()" class="link-btn">履歴クリア</button>
+                </div>
+                <div id="history-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- TAB 5: ⚙️ 設定                                         -->
+    <!-- ===================================================== -->
+    <div id="tab-settings" class="tab-view hidden">
+        <header class="sticky-header">
+            <div class="row-between">
+                <div>
+                    <h2 class="app-title">⚙️ 設定</h2>
+                    <p id="settings-recipe-count" class="sub-text">季節・買い出し曜日・冷凍日数・アレルギー</p>
+                </div>
+            </div>
+        </header>
+        <main class="main-content">
+            <!-- レシピパック読み込み状況 -->
+            <section class="card" style="border-color:#A7F3D0; background:#F2FCF7;">
+                <div class="row-between" style="margin-bottom:6px;">
+                    <span style="font-size:14px; font-weight:800; color:var(--green-dark);">📚 読み込み済みレシピファイル</span>
+                    <span id="pack-total-badge" class="pill pill-green">合計 0品</span>
+                </div>
+                <div id="pack-status-list" class="chip-wrap" style="margin-bottom:8px;"></div>
+                <p class="sub-text">同じフォルダに <code>recipes_add1.js</code> 〜 <code>recipes_add4.js</code> を並べて置くだけで自動的にメニューが増量されます。</p>
+            </section>
+
+            <section class="card">
+                <div style="font-size:14px; font-weight:800; margin-bottom:6px;">🌿 季節設定（旬の安い食材に自動調整）</div>
+                <p id="auto-season-desc" class="sub-text" style="margin-bottom:8px;"></p>
+                <div id="settings-season-chips" class="chip-wrap"></div>
+            </section>
+
+            <section class="card">
+                <div style="font-size:14px; font-weight:800; margin-bottom:6px;">🛒 買い出し曜日（賞味期限の基準日）</div>
+                <p class="sub-text" style="margin-bottom:6px;">この曜日を基準に、前半は生魚・後半は下味冷凍へ自動配置します。</p>
+                <div id="settings-shopday-grid" class="days-grid" style="margin-bottom:12px;"></div>
+                <div style="font-size:13px; font-weight:800; margin-bottom:6px;">📅 献立のスタートタイミング</div>
+                <div class="seg-grid-2">
+                    <button id="start-same-btn" onclick="setStartTiming('same_day')" class="seg-btn">買い出し当日スタート</button>
+                    <button id="start-next-btn" onclick="setStartTiming('next_day')" class="seg-btn">買い出し翌日スタート</button>
+                </div>
+            </section>
+
+            <section class="card">
+                <div style="font-size:14px; font-weight:800; margin-bottom:6px;">❄️ 下味冷凍・日持ちメニューの日数</div>
+                <p id="frozen-mapping-desc" class="sub-text" style="margin-bottom:8px;"></p>
+                <div class="seg-grid-3">
+                    <button id="frozen-2-btn" onclick="setFrozenDays(2)" class="seg-btn">週 2日</button>
+                    <button id="frozen-3-btn" onclick="setFrozenDays(3)" class="seg-btn">週 3日</button>
+                    <button id="frozen-4-btn" onclick="setFrozenDays(4)" class="seg-btn">週 4日（おすすめ）</button>
+                </div>
+            </section>
+
+            <section class="card">
+                <div style="font-size:14px; font-weight:800; margin-bottom:8px;">💴 週間予算（お米除く）</div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="text" id="setting-budget-input" inputmode="numeric" class="input-field" style="flex:1;">
+                    <span style="font-weight:800;">円</span>
+                    <button onclick="saveBudgetSetting()" class="btn-outline">保存</button>
+                </div>
+            </section>
+
+            <section class="card">
+                <div style="font-size:14px; font-weight:800; margin-bottom:6px;">⚡ 忙しい日（10〜15分時短・冷凍優先）</div>
+                <div id="settings-busy-grid" class="days-grid"></div>
+            </section>
+
+            <section class="card">
+                <div style="font-size:14px; font-weight:800; margin-bottom:4px;">🦀 かに玉の日（固定）</div>
+                <p class="sub-text" style="margin-bottom:8px;">指定した曜日は自動作成時に必ず「ふわとろかに玉」に固定されます。</p>
+                <div id="settings-kanitama-chips" class="chip-wrap"></div>
+            </section>
+
+            <section class="card" style="border-color:#C5DFEB; background:#F8FCFE;">
+                <div style="font-size:14px; font-weight:800; color:var(--ice-dark); margin-bottom:4px;">👨‍👩‍👧‍👦 家族のスマホとデータ同期</div>
+                <p class="sub-text" style="margin-bottom:10px;">URLハッシュ（#sync=...）方式でサーバーにデータを送らず安全に共有できます。合言葉による暗号化にも対応しています。</p>
+                <button onclick="openSyncModal()" class="btn-ice" style="width:100%;">🔗 同期リンク・コードを作成／読み込む</button>
+            </section>
+
+            <section class="card" style="border-color:#C7D2FE; background:#F8F9FF;">
+                <div class="row-between" style="margin-bottom:4px;">
+                    <span style="font-size:14px; font-weight:800; color:#4338CA;">🤖 AI献立相談（Gemini APIキー）</span>
+                    <span id="setting-apikey-badge" class="pill pill-ai">未設定</span>
+                </div>
+                <p class="sub-text" style="margin-bottom:8px;">ご自身のGemini APIキーを入力してください（この端末のブラウザ内のみに保存され、GitHubや家族同期リンクには一切含まれません）。</p>
+                <div style="display:flex; gap:6px; margin-bottom:6px;">
+                    <input type="password" id="setting-apikey-input" placeholder="AIza..." class="input-field" style="flex:1;" autocomplete="off">
+                    <button onclick="saveApiKeySetting()" class="btn-ai" style="padding:8px 12px;">保存</button>
+                </div>
+                <div class="row-between">
+                    <span class="sub-text">モデル：gemini-3-flash-preview（Google検索連携）</span>
+                    <button onclick="clearApiKeySetting()" class="link-btn" style="color:var(--rose);">キーを消去</button>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="row-between" style="margin-bottom:6px;">
+                    <span style="font-size:14px; font-weight:800;">🥬 冷蔵庫の余り物（優先消費）</span>
+                    <button onclick="clearLeftovers()" class="link-btn">すべて解除</button>
+                </div>
+                <div id="settings-leftovers" class="chip-wrap" style="margin-bottom:10px;"></div>
+                <form onsubmit="addCustomLeftover(event)" style="display:flex; gap:6px;">
+                    <input id="custom-leftover-input" type="text" placeholder="その他の余り物を追加（例：ごぼう）" class="input-field" style="flex:1;">
+                    <button type="submit" class="btn-outline">追加</button>
+                </form>
+            </section>
+
+            <section class="card">
+                <div style="font-size:14px; font-weight:800; color:var(--rose); margin-bottom:6px;">⚠️ アレルギー・苦手食材フィルター</div>
+                <p class="sub-text" style="margin-bottom:8px;">選択した食材を含むレシピを完全に除外します。</p>
+                <div id="settings-allergens" class="chip-wrap"></div>
+            </section>
+
+            <section class="card">
+                <label class="row-between" style="cursor:pointer;">
+                    <div>
+                        <div style="font-size:14px; font-weight:800;">🔄 先週とかぶらない設定</div>
+                        <div class="sub-text">直前の履歴にあるメニューを自動で避けます</div>
+                    </div>
+                    <input type="checkbox" id="opt-avoid-last" onchange="toggleAvoidLastWeek()" style="width:24px; height:24px; accent-color:var(--coral);">
+                </label>
+            </section>
+
+            <button onclick="applySettingsAndRegenerate()" class="btn-primary" style="width:100%; min-height:50px; font-size:15px;">✨ この設定で1週間分を再作成する</button>
+        </main>
+    </div>
+
+    <!-- 下部5タブナビゲーション -->
+    <nav class="bottom-nav">
+        <button onclick="switchTab('menu')" id="nav-menu" class="nav-btn active"><span class="nav-icon">📅</span><span>献立</span></button>
+        <button onclick="switchTab('prep')" id="nav-prep" class="nav-btn"><span class="nav-icon">🔪</span><span>仕込み</span><span id="nav-prep-badge" class="nav-badge hidden">0</span></button>
+        <button onclick="switchTab('shopping')" id="nav-shopping" class="nav-btn"><span class="nav-icon">🛒</span><span>買い出し</span></button>
+        <button onclick="switchTab('favorites')" id="nav-favorites" class="nav-btn"><span class="nav-icon">⭐</span><span>お気入り</span></button>
+        <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn"><span class="nav-icon">⚙️</span><span>設定</span></button>
+    </nav>
+</div>
+
+<!-- レシピ詳細モーダル -->
+<div id="recipe-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal-sheet">
+        <div class="modal-head">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span id="modal-day-badge" class="day-badge day-weekday">日曜</span>
+                <span id="modal-meta" class="sub-text" style="font-weight:700;">⏱15分 / ¥1,400</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+                <button id="modal-fav-btn" class="fav-btn off">☆</button>
+                <button onclick="closeModal()" class="close-circle">✕</button>
+            </div>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+        <div id="modal-foot" class="modal-foot"></div>
+    </div>
+</div>
+
+<!-- 👨‍👩‍👧‍👦 家族端末同期モーダル -->
+<div id="sync-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSyncModal()">
+    <div class="modal-sheet" style="height:86vh;">
+        <div class="modal-head">
+            <span style="font-size:15px; font-weight:800; color:var(--ice-dark);">👨‍👩‍👧‍👦 家族端末同期（サーバーレス）</span>
+            <button onclick="closeSyncModal()" class="close-circle">✕</button>
+        </div>
+        <div class="modal-body">
+            <div style="background:var(--ice-light); border:1px solid #C2E0EE; border-radius:12px; padding:10px 12px; font-size:12px; color:var(--ice-dark);">
+                <strong>🔒 GitHub Pagesでも安心な仕組み</strong><br>共有データはURLの「#」以降に埋め込まれます。「#」以降はサーバーへ一切送信されないため、LINE等で家族だけに送れば安全に同期できます。
+            </div>
+            <div class="card">
+                <div style="font-size:13px; font-weight:800; margin-bottom:6px;">🔑 合言葉（任意・簡易暗号化）</div>
+                <p class="sub-text" style="margin-bottom:6px;">4桁数字や好きな文字を入れると暗号化されます（空欄でも利用可）。</p>
+                <input type="text" id="sync-passphrase" placeholder="例：1234（空欄なら暗号化なし）" class="input-field" oninput="refreshSyncPreview()">
+            </div>
+            <div class="card">
+                <div style="font-size:13px; font-weight:800; margin-bottom:8px;">📤 パートナーへ送る（現在の状態を共有）</div>
+                <div class="seg-grid-2" style="margin-bottom:8px;">
+                    <button onclick="copySyncUrl()" class="btn-ice">🔗 同期リンクをコピー</button>
+                    <button onclick="shareSyncToLine()" class="btn-line">💬 LINEで家族に送る</button>
+                </div>
+                <button onclick="copySyncCode()" class="btn-outline" style="width:100%;">📋 同期コードだけコピー</button>
+                <div id="sync-size-info" class="sub-text" style="margin-top:6px; text-align:right;"></div>
+            </div>
+            <div class="card">
+                <div style="font-size:13px; font-weight:800; margin-bottom:6px;">📥 同期コードを読み込む</div>
+                <p class="sub-text" style="margin-bottom:6px;">家族から届いた同期コード（または同期URL）を貼り付けてください。</p>
+                <textarea id="sync-import-input" class="sync-textarea" placeholder="ここに同期コードまたはURLを貼り付け..."></textarea>
+                <button onclick="importFromSyncInput()" class="btn-primary" style="width:100%; margin-top:8px;">📥 このデータを読み込む</button>
+            </div>
+        </div>
+        <div class="modal-foot"><button onclick="closeSyncModal()" class="btn-primary" style="width:100%; background:var(--text-main);">閉じる</button></div>
+    </div>
+</div>
+
+<!-- 📥 URLハッシュ受信確認モーダル -->
+<div id="sync-receive-modal" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="height:auto; max-height:80vh;">
+        <div class="modal-head">
+            <span style="font-size:15px; font-weight:800; color:var(--ice-dark);">📥 家族から共有データが届きました</span>
+            <button onclick="declineIncomingSync()" class="close-circle">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="card">
+                <div style="font-size:14px; font-weight:800; margin-bottom:6px;">献立・買い出しデータを読み込みますか？</div>
+                <div id="sync-receive-meta" class="sub-text" style="font-weight:700; color:var(--ice-dark);"></div>
+                <p class="sub-text" style="margin-top:6px;">※読み込むと現在のこの端末の献立・買い出しチェック・実費記録が上書きされます。</p>
+            </div>
+            <div id="sync-receive-pass-box" class="card hidden">
+                <div style="font-size:13px; font-weight:800; margin-bottom:6px;">🔑 合言葉を入力してください</div>
+                <input type="text" id="sync-receive-pass" placeholder="家族と決めた合言葉" class="input-field">
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button onclick="declineIncomingSync()" class="btn-outline" style="flex:1;">キャンセル</button>
+            <button onclick="acceptIncomingSync()" class="btn-ice" style="flex:1;">📥 読み込む</button>
+        </div>
+    </div>
+</div>
+
+<!-- 🤖 AI献立・余り物相談モーダル -->
+<div id="ai-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeAiModal()">
+    <div class="modal-sheet">
+        <div class="modal-head">
+            <div style="display:flex; align-items:center; gap:6px;">
+                <span style="font-size:15px; font-weight:800; color:#4338CA;">🤖 AI献立＆余り物相談</span>
+                <span class="pill pill-ai">Gemini</span>
+            </div>
+            <button onclick="closeAiModal()" class="close-circle">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="card" style="padding:12px;">
+                <div class="row-between" style="margin-bottom:6px;">
+                    <span style="font-size:12.5px; font-weight:800;">📅 どの日の献立を変更・提案しますか？</span>
+                    <span id="ai-slot-fresh-hint" class="pill pill-gray">鮮度ルール考慮</span>
+                </div>
+                <div id="ai-slot-grid" class="days-grid"></div>
+                <div id="ai-current-menu-box" class="sub-text" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border); font-weight:700;"></div>
+            </div>
+            <div class="card" style="padding:12px;">
+                <label class="ai-search-bar">
+                    <div style="min-width:0;">
+                        <div style="font-size:12.5px; font-weight:800; color:#3730A3;">🌐 ネット検索で新しいレシピを探す</div>
+                        <div class="sub-text" style="color:#4F46E5;">Google検索でアプリ外の幅広い最新・定番レシピも調査</div>
+                    </div>
+                    <input type="checkbox" id="ai-web-search-toggle" checked onchange="toggleAiWebSearch(this.checked)" style="width:22px; height:22px; accent-color:#6366F1; flex-shrink:0;">
+                </label>
+                <div style="font-size:12.5px; font-weight:800; margin-bottom:6px;">💬 ご要望・予算・余っている食材を入力</div>
+                <textarea id="ai-prompt-input" class="sync-textarea" style="font-family:inherit; font-size:13.5px; min-height:78px;" placeholder="例：野菜たっぷりのメニューを調べて／一食700円以内にして／今日はカップラーメン＋栄養ちょい足し／大根とちくわ使い切り"></textarea>
+                <div style="font-size:11px; font-weight:700; color:var(--text-sub); margin-top:8px;">👇 カテゴリからワンタップで要望をセット</div>
+                <div id="ai-cat-tabs" class="ai-cat-tabs"></div>
+                <div id="ai-quick-chips" class="chip-wrap" style="margin-bottom:10px;"></div>
+                <button id="ai-generate-btn" onclick="requestAiRecipe(false)" class="btn-ai" style="width:100%; min-height:46px; font-size:14px;">🌐 ネット検索＆AIで献立を提案してもらう</button>
+            </div>
+            <div id="ai-loading-box" class="card hidden" style="text-align:center; padding:20px 14px; border-color:#C7D2FE; background:#F8F9FF;">
+                <div class="ai-spinner"></div>
+                <div id="ai-loading-title" style="font-size:13.5px; font-weight:800; color:#4338CA;">ネットとAIで4人分の献立を探しています...</div>
+                <div class="sub-text" style="margin-top:4px; margin-bottom:10px;">買い出し食材・調味料・季節/冷凍分類も自動で作成中</div>
+                <button type="button" onclick="cancelAiRequest()" class="btn-dismiss" style="min-height:36px; font-size:12px;">✕ 検索をキャンセル</button>
+            </div>
+            <div id="ai-error-box" class="card hidden" style="border-color:#FECACA; background:#FEF2F2; color:#991B1B; font-size:12.5px;"></div>
+            <div id="ai-result-box" class="hidden" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+        <div id="ai-modal-foot" class="modal-foot">
+            <button onclick="closeAiModal()" class="btn-dismiss" style="width:100%;">✕ 変更せず終了</button>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================
+     外部レシピデータ自動ローダー（並べて置くだけで自動合体）
+     ========================================================= -->
+<script>
+    window.RECIPE_PACKS = {};
+    window.registerRecipePack = function(packKey, label, list) {
+        if (Array.isArray(list)) {
+            window.RECIPE_PACKS[packKey] = { label: label || packKey, list: list };
+        }
+    };
+</script>
+<script src="./recipes.js"></script>
+<script src="./recipes_add1.js"></script>
+<script src="./recipes_add2.js"></script>
+<script src="./recipes_add3.js"></script>
+<script src="./recipes_add4.js"></script>
+
+<script>
+// =========================================================================
+// 1. 基本定数＆アプリ状態管理
+// =========================================================================
+const STORAGE_KEY = 'family_meal_planner_pro_v4';
+const DAY_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
+
+const SEASON_META = {
+    spring: { label: '🌸 春', short: '春', desc: '春キャベツ・新玉ねぎ・たけのこ・さわら' },
+    summer: { label: '🌻 夏', short: '夏', desc: 'なす・トマト・きゅうり・ピーマン・オクラ' },
+    autumn: { label: '🍁 秋', short: '秋', desc: '秋鮭・きのこ・さつまいも・れんこん' },
+    winter: { label: '❄️ 冬', short: '冬', desc: '白菜・大根・ほうれん草・ぶり・生たら' }
+};
+
+const DEFAULT_LEFTOVERS = [
+    'キャベツ','白菜','大根','玉ねぎ','にんじん','じゃがいも','もやし','ほうれん草',
+    'きのこ','なす','ピーマン','豆腐','卵','豚こま','鶏もも','鶏むね','ひき肉'
+];
+const ALLERGEN_LIST = ['卵','乳','小麦','えび・かに','ピーマン','なす','きのこ','ねぎ','トマト','小骨','辛い'];
+
+const DEFAULT_STATE = {
+    activeTab: 'menu', seasonMode: 'auto', shoppingDay: 0, startTiming: 'same_day', frozenDays: 4, budget: 15000,
+    busyDays: { 0:false, 1:false, 2:false, 3:false, 4:false, 5:false, 6:false },
+    kanitamaDay: null, leftovers: [], customLeftovers: [], allergens: [], avoidLastWeek: true,
+    planIds: [], prepDone: {}, shopChecked: {}, seasoningToBuy: {}, seasoningBought: {},
+    customShopItems: [], expenses: [], expensePanelOpen: true, favorites: [], history: [],
+    aiRecipes: [], geminiApiKey: ''
+};
+
+let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+let toastTimer = null, clearExpConfirmArmed = false, pendingIncomingHash = null;
+let aiSelectedSlot = 0, aiDraftRecipe = null, aiUseWebSearch = true, aiQuickCategory = 'lazy';
+let aiIsLoading = false, aiAbortController = null, aiRecentProposals = [], aiFallbackNotice = '';
+
+// =========================================================================
+// 2. 外部レシピファイル（recipes.js + add1〜add4）の自動統合＆展開
+// =========================================================================
+const LOADED_PACK_SUMMARY = [];
+const RECIPES = (() => {
+    const catMap = window.CAT_MAP || { m:'meat', f:'fish', t:'tofu_egg', q:'quick' };
+    const seaMap = window.SEA_MAP || { a:['all'], sp:['spring'], su:['summer'], au:['autumn'], wi:['winter'] };
+    const frsMap = window.FRS_MAP || { e:'early', m:'mid', l:'late' };
+    const aisMap = window.AIS_MAP || { v:'野菜', m:'肉', f:'魚', d:'卵・豆腐・乳', o:'その他' };
+
+    const seenIds = new Set();
+    const expanded = [];
+
+    function pushRawList(rawList) {
+        let added = 0;
+        if (!Array.isArray(rawList)) return 0;
+        rawList.forEach(r => {
+            if (!Array.isArray(r) || !r[0] || seenIds.has(r[0])) return;
+            seenIds.add(r[0]);
+            const obj = {
+                id: r[0], name: r[1], category: catMap[r[2]] || 'meat',
+                seasons: seaMap[r[3]] || ['all'], freshness: frsMap[r[4]] || 'mid',
+                isFrozenPrep: !!r[5], isQuick: !!r[6],
+                cost: Number(r[7]) || 1300, time: Number(r[8]) || 15, kcal: Number(r[9]) || 600, salt: Number(r[10]) || 2.0,
+                kidTip: r[11] || '',
+                allergens: r[12] ? String(r[12]).split('|').filter(Boolean) : [],
+                ingredients: String(r[13] || '').split('|').filter(Boolean).map(s => {
+                    const p = s.split(':');
+                    return { name: p[0], qty: parseFloat(p[1]) || 1, unit: p[2] || '個', aisle: aisMap[p[3]] || 'その他' };
+                }),
+                seasonings: r[14] ? String(r[14]).split('|').filter(Boolean) : [],
+                steps: String(r[15] || '').split('|').filter(Boolean)
+            };
+            if (Array.isArray(r[16])) {
+                const pr = r[16];
+                obj.prep = {
+                    prepTimeMin: Number(pr[0]) || 5,
+                    bagIngredients: String(pr[1] || '').split('|').filter(Boolean),
+                    bagSeasonings: String(pr[2] || '').split('|').filter(Boolean),
+                    prepSteps: String(pr[3] || '').split('|').filter(Boolean),
+                    storageNote: pr[4] || '冷凍で約3週間保存OK',
+                    thawTip: pr[5] || '前夜に冷蔵庫へ移して自然解凍'
+                };
+            }
+            expanded.push(obj);
+            added++;
+        });
+        return added;
+    }
+
+    // 基本 recipes.js
+    const baseCount = pushRawList(window.RAW_RECIPES);
+    LOADED_PACK_SUMMARY.push({ key: 'base', file: 'recipes.js', label: '基本', count: baseCount, loaded: baseCount > 0 });
+
+    // 追加パック add1〜add4
+    const packDefs = [
+        { key: 'add1', file: 'recipes_add1.js', label: '第1弾(生鮮)' },
+        { key: 'add2', file: 'recipes_add2.js', label: '第2弾(冷蔵)' },
+        { key: 'add3', file: 'recipes_add3.js', label: '第3弾(冷凍)' },
+        { key: 'add4', file: 'recipes_add4.js', label: '第4弾(時短)' }
+    ];
+    packDefs.forEach(pd => {
+        const pack = window.RECIPE_PACKS && window.RECIPE_PACKS[pd.key];
+        const cnt = pack ? pushRawList(pack.list) : 0;
+        LOADED_PACK_SUMMARY.push({ key: pd.key, file: pd.file, label: pd.label, count: cnt, loaded: cnt > 0 });
+    });
+
+    // お気に入りカスタム収録があれば合流
+    if (Array.isArray(window.EXTRA_CUSTOM_RECIPES)) {
+        window.EXTRA_CUSTOM_RECIPES.forEach(c => {
+            if (c && c.id && !seenIds.has(c.id)) {
+                expanded.push(c);
+                seenIds.add(c.id);
+            }
+        });
+    }
+    return expanded;
+})();
+
+// =========================================================================
+// 3. 永続化・季節/曜日ヘルパー
+// =========================================================================
+function getTodayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function getAutoSeason() {
+    const m = new Date().getMonth() + 1;
+    if (m >= 3 && m <= 5) return 'spring';
+    if (m >= 6 && m <= 8) return 'summer';
+    if (m >= 9 && m <= 11) return 'autumn';
+    return 'winter';
+}
+function getActiveSeason() { return state.seasonMode === 'auto' ? getAutoSeason() : (SEASON_META[state.seasonMode] ? state.seasonMode : getAutoSeason()); }
+function getCycleDayOfWeek(slotIdx) { return (Number(state.shoppingDay || 0) + (state.startTiming === 'next_day' ? 1 : 0) + slotIdx) % 7; }
+function getRecipeById(id) { return RECIPES.find(r => r.id === id) || (state.aiRecipes || []).find(r => r.id === id) || null; }
+function getAllRecipesPool() {
+    const map = new Map();
+    RECIPES.forEach(r => map.set(r.id, r));
+    (state.aiRecipes || []).forEach(r => { if (r && r.id && state.favorites.includes(r.id)) map.set(r.id, r); });
+    return Array.from(map.values());
+}
+function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+function loadState() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            state = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...parsed, busyDays: { ...DEFAULT_STATE.busyDays, ...(parsed.busyDays || {}) } };
+        }
+    } catch (e) { state = JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+
+    const expDateEl = document.getElementById('exp-date');
+    if (expDateEl && !expDateEl.value) expDateEl.value = getTodayStr();
+
+    if (RECIPES.length === 0) {
+        const cards = document.getElementById('weekly-cards');
+        if (cards) {
+            cards.innerHTML = `<div class="card" style="border-color:#FECACA; background:#FEF2F2; color:#991B1B;">
+                <strong>⚠️ レシピファイル（recipes.js）が見つかりません</strong>
+                <p class="sub-text" style="color:#7F1D1D; margin-top:6px;">
+                    <strong>index.html</strong> と同じフォルダに <strong>recipes.js</strong>（および追加の recipes_add1.js〜4.js）を置いてから開いてください。
+                </p>
+            </div>`;
+        }
+        renderSettingsTab();
+        return;
+    }
+
+    const validPlan = Array.isArray(state.planIds) && state.planIds.length === 7 && state.planIds.every(id => !!getRecipeById(id));
+    if (!validPlan) generateWeeklyPlan(false);
+    else renderAll();
+    checkIncomingSyncHash();
+}
+
+// =========================================================================
+// 4. 献立自動作成ロジック（旬・鮮度ルール・冷凍日数・かに玉固定）
+// =========================================================================
+function isAllowedByAllergens(r) { return state.allergens.length === 0 || !(r.allergens || []).some(a => state.allergens.includes(a)); }
+function isSeasonMatch(r, season) { const s = Array.isArray(r.seasons) && r.seasons.length ? r.seasons : ['all']; return s.includes(season) || s.includes('all'); }
+function getFreshnessTierForSlot(slotIdx) { return slotIdx <= 1 ? 'early' : slotIdx >= (7 - state.frozenDays) ? 'late' : 'mid'; }
+
+function scoreCandidate(r, season, isBusy, usedLeftovers, lastWeekSet) {
+    let score = Math.random() * 10;
+    if ((r.seasons || []).includes(season)) score += 16;
+    if (isBusy && (r.isQuick || r.isFrozenPrep)) score += 18;
+    if (state.avoidLastWeek && lastWeekSet.has(r.id)) score -= 45;
+    const allLeft = [...state.leftovers, ...state.customLeftovers];
+    (r.ingredients || []).forEach(ing => allLeft.forEach(l => {
+        if (ing.name.includes(l)) score += usedLeftovers.has(l) ? 6 : 22;
+    }));
+    return score;
+}
+
+function generateWeeklyPlan(notify = true) {
+    if (RECIPES.length === 0) { showToast('⚠️ recipes.js が読み込まれていません'); return; }
+    if (notify && state.planIds.length === 7) saveCurrentToHistory(false);
+
+    const season = getActiveSeason();
+    const lastWeekSet = new Set(state.history.length > 0 ? state.history[0].planIds : []);
+    const usedIds = new Set(), usedLeftovers = new Set(), newPlan = [];
+    const allPool = getAllRecipesPool();
+    const allowedAll = allPool.filter(isAllowedByAllergens);
+    const poolBase = allowedAll.length >= 7 ? allowedAll : allPool;
+
+    const kanitamaRecipe = getRecipeById('m_all1');
+    let kanitamaSlot = -1;
+    if (state.kanitamaDay !== null && kanitamaRecipe) {
+        for (let s = 0; s < 7; s++) {
+            if (getCycleDayOfWeek(s) === state.kanitamaDay) { kanitamaSlot = s; usedIds.add(kanitamaRecipe.id); break; }
+        }
+    }
+
+    for (let slot = 0; slot < 7; slot++) {
+        if (slot === kanitamaSlot && kanitamaRecipe) { newPlan.push(kanitamaRecipe); continue; }
+        const tier = getFreshnessTierForSlot(slot), dow = getCycleDayOfWeek(slot), isBusy = !!state.busyDays[dow];
+        let cand = poolBase.filter(r => !usedIds.has(r.id) && r.freshness === tier && isSeasonMatch(r, season));
+        // 後半枠は「下味冷凍」と「日持ち時短（最終日など）」をバランス良く選ぶ
+        if (tier === 'late' && slot < 6) {
+            const frozenOnly = cand.filter(r => r.isFrozenPrep);
+            if (frozenOnly.length > 0) cand = frozenOnly;
+        }
+        if (!cand.length) cand = poolBase.filter(r => !usedIds.has(r.id) && r.freshness === tier);
+        if (!cand.length) cand = poolBase.filter(r => !usedIds.has(r.id) && isSeasonMatch(r, season));
+        if (!cand.length) cand = poolBase.filter(r => !usedIds.has(r.id));
+        if (!cand.length) cand = allPool.filter(r => !usedIds.has(r.id));
+
+        cand.sort((a, b) => scoreCandidate(b, season, isBusy, usedLeftovers, lastWeekSet) - scoreCandidate(a, season, isBusy, usedLeftovers, lastWeekSet));
+        const pick = cand[0];
+        newPlan.push(pick); usedIds.add(pick.id);
+
+        const allLeft = [...state.leftovers, ...state.customLeftovers];
+        (pick.ingredients || []).forEach(ing => allLeft.forEach(l => { if (ing.name.includes(l)) usedLeftovers.add(l); }));
+    }
+
+    let totalCost = newPlan.reduce((s, r) => s + r.cost, 0);
+    const cap = state.budget || 15000;
+    for (let tries = 0; tries < 5 && totalCost > cap; tries++) {
+        let maxIdx = -1;
+        newPlan.forEach((r, idx) => { if (idx !== kanitamaSlot && (maxIdx === -1 || r.cost > newPlan[maxIdx].cost)) maxIdx = idx; });
+        if (maxIdx === -1) break;
+        const tier = getFreshnessTierForSlot(maxIdx);
+        const cheaper = poolBase.filter(r => !usedIds.has(r.id) && r.freshness === tier && isSeasonMatch(r, season) && r.cost < newPlan[maxIdx].cost).sort((a, b) => a.cost - b.cost);
+        if (cheaper.length > 0) {
+            totalCost = totalCost - newPlan[maxIdx].cost + cheaper[0].cost;
+            usedIds.delete(newPlan[maxIdx].id); newPlan[maxIdx] = cheaper[0]; usedIds.add(cheaper[0].id);
+        } else break;
+    }
+
+    state.planIds = newPlan.map(r => r.id);
+    state.prepDone = {};
+    state.shopChecked = {};
+    saveState();
+    renderAll();
+    if (notify) showToast(`✨ ${SEASON_META[season].label}の旬＆鮮度ルールで1週間献立を作成しました！`);
+}
+
+// =========================================================================
+// 5. タブ切替＆全体レンダリング
+// =========================================================================
+function switchTab(tab) {
+    state.activeTab = tab;
+    document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+    document.getElementById(`tab-${tab}`).classList.remove('hidden');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`nav-${tab}`).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    renderAll();
+}
+function renderAll() { renderMenuTab(); renderPrepTab(); renderShoppingTab(); renderFavoritesTab(); renderSettingsTab(); }
+
+// =========================================================================
+// 6. TAB 1: 📅 献立
+// =========================================================================
+function getTotalActualExpense() { return state.expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0); }
+function updateBudgetUI(prefix, estCost) {
+    const cap = state.budget || 15000, actual = getTotalActualExpense(), remain = cap - actual;
+    const pct = Math.round(((actual > 0 ? actual : estCost) / cap) * 100);
+    document.getElementById(`${prefix}-est-cost`).textContent = `¥${estCost.toLocaleString()}`;
+    document.getElementById(`${prefix}-actual-cost`).textContent = `¥${actual.toLocaleString()}`;
+    const rLabel = document.getElementById(`${prefix}-remain-label`), rVal = document.getElementById(`${prefix}-remain-val`);
+    if (remain < 0) { rLabel.textContent = '予算オーバー'; rVal.textContent = `¥${Math.abs(remain).toLocaleString()}超過`; rVal.className = 'budget-val val-rose'; }
+    else { rLabel.textContent = '残り予算'; rVal.textContent = `¥${remain.toLocaleString()}`; rVal.className = `budget-val ${pct >= 80 ? 'val-amber' : 'val-green'}`; }
+    const bar = document.getElementById(`${prefix}-progress-bar`);
+    bar.style.width = `${Math.min(100, pct)}%`;
+    bar.style.background = pct > 100 ? 'var(--rose)' : pct >= 80 ? 'var(--amber)' : 'var(--green)';
+}
+
+function renderMenuTab() {
+    const plan = state.planIds.map(getRecipeById).filter(Boolean);
+    const season = getActiveSeason();
+    document.getElementById('header-season-pill').textContent = `${SEASON_META[season].label}モード`;
+    document.getElementById('header-shopday-pill').textContent = `🛒 ${DAY_NAMES[state.shoppingDay]}曜買い出し`;
+    document.getElementById('header-count-pill').textContent = `📚 全${getAllRecipesPool().length}品`;
+    if (plan.length !== 7) return;
+
+    const estCost = plan.reduce((s, r) => s + r.cost, 0);
+    const avgTime = Math.round(plan.reduce((s, r) => s + r.time, 0) / 7);
+    const avgSalt = (plan.reduce((s, r) => s + r.salt, 0) / 7).toFixed(1);
+    const frozenCount = plan.filter(r => r.isFrozenPrep).length;
+    updateBudgetUI('menu', estCost);
+    document.getElementById('menu-stats-summary').textContent = `⏱平均${avgTime}分 / ❄️下味冷凍${frozenCount}日 / 🧂塩分${avgSalt}g`;
+    document.getElementById('menu-budget-cap').textContent = `予算 ¥${(state.budget || 15000).toLocaleString()}`;
+    document.getElementById('menu-prep-shortcut').textContent = `🔪 仕込み(${frozenCount}品) ›`;
+
+    const monToSun = [1, 2, 3, 4, 5, 6, 0];
+    document.getElementById('quick-busy-bar').innerHTML = monToSun.map(dow => `
+        <button onclick="toggleBusyDay(${dow})" class="day-toggle-btn ${state.busyDays[dow] ? 'active-amber' : ''}">
+            <span>${DAY_NAMES[dow]}</span><span style="font-size:10px;">${state.busyDays[dow] ? '⚡' : '・'}</span>
+        </button>`).join('');
+    document.getElementById('menu-kanitama-status').textContent = state.kanitamaDay === null ? '設定なし' : `毎週 ${DAY_NAMES[state.kanitamaDay]}曜に固定`;
+    const kOpts = [{ val:null, label:'なし' }, ...monToSun.map(d => ({ val:d, label:DAY_NAMES[d] }))];
+    document.getElementById('quick-kanitama-bar').innerHTML = kOpts.map(o => `<button onclick="setKanitamaDay(${o.val === null ? 'null' : o.val})" class="kanitama-chip ${state.kanitamaDay === o.val ? 'active' : ''}">${o.label}</button>`).join('');
+
+    document.getElementById('weekly-cards').innerHTML = plan.map((r, slot) => {
+        const dow = getCycleDayOfWeek(slot), dayCls = dow === 6 ? 'day-sat' : dow === 0 ? 'day-sun' : 'day-weekday';
+        const isBusy = !!state.busyDays[dow], isFav = state.favorites.includes(r.id), isKanitamaFixed = state.kanitamaDay === dow && r.id === 'm_all1';
+        const freshPill = r.isFrozenPrep ? `<span class="pill pill-ice">❄️ 下味冷凍</span>` : r.freshness === 'early' ? `<span class="pill pill-green">🐟 生鮮優先</span>` : r.freshness === 'late' ? `<span class="pill pill-ice">🥫 日持ち</span>` : `<span class="pill pill-gray">🥩 冷蔵</span>`;
+        const tomorrowRecipe = slot < 6 ? plan[slot + 1] : null;
+        const thawReminder = tomorrowRecipe && tomorrowRecipe.isFrozenPrep ? `<div class="thaw-banner">🧊 明日の「${escapeHtml(tomorrowRecipe.name.replace(/^❄️/, '').split('＆')[0])}」を今夜冷蔵庫へ移して解凍！</div>` : '';
+        const frozenTodayNote = r.isFrozenPrep ? `<div style="font-size:11px; color:var(--ice-dark); font-weight:700; margin-top:4px;">❄️ 解凍して焼く・煮るだけ（仕込み済み）</div>` : '';
+        return `
+            <div onclick="openRecipeModal('${r.id}', ${slot})" class="meal-card">
+                <div class="row-between">
+                    <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                        <span class="day-badge ${dayCls}">${DAY_NAMES[dow]}曜 <span style="opacity:0.88; font-weight:600; font-size:10px;">${slot + 1}日目</span></span>
+                        ${r.isAiGenerated ? `<span class="pill pill-ai">${r.isWebSearched ? '🌐 ネット×AI' : '🤖 AI提案'}</span>` : ''}
+                        ${isKanitamaFixed ? `<span class="pill pill-rose">🦀 かに玉の日(固定)</span>` : freshPill}
+                        ${isBusy ? `<span class="pill pill-amber">⚡時短</span>` : ''}
+                    </div>
+                    <button onclick="event.stopPropagation(); toggleFavorite('${r.id}')" class="fav-btn ${isFav ? 'on' : 'off'}">${isFav ? '★' : '☆'}</button>
+                </div>
+                <div class="meal-title">${escapeHtml(r.name)}</div>
+                ${frozenTodayNote}
+                <div class="row-between" style="margin-top:6px; padding-top:6px; border-top:1px solid var(--border-light); font-size:11px; color:var(--text-sub); font-weight:700;">
+                    <span>⏱ ${r.time}分 ｜ ¥${r.cost.toLocaleString()} ｜ 🧂塩分${r.salt}g</span>
+                    <span style="color:var(--coral);">作り方 ›</span>
+                </div>
+                ${thawReminder}
+            </div>`;
+    }).join('');
+}
+
+// =========================================================================
+// 7. TAB 2: 🔪 仕込み
+// =========================================================================
+function renderPrepTab() {
+    const plan = state.planIds.map(getRecipeById).filter(Boolean);
+    const prepEntries = plan.map((r, slot) => ({ r, slot, dow: getCycleDayOfWeek(slot) })).filter(x => x.r.isFrozenPrep && x.r.prep);
+    const totalCount = prepEntries.length, doneCount = prepEntries.filter(x => state.prepDone[x.r.id]).length, remaining = totalCount - doneCount;
+    const totalMin = prepEntries.reduce((s, x) => s + (x.r.prep.prepTimeMin || 5), 0);
+    const badge = document.getElementById('nav-prep-badge');
+    if (remaining > 0) { badge.textContent = remaining; badge.classList.remove('hidden'); } else badge.classList.add('hidden');
+    document.getElementById('prep-header-title').textContent = `🔪 ${DAY_NAMES[state.shoppingDay]}曜（買い出し日）のまとめて仕込み`;
+    document.getElementById('prep-total-time').textContent = `合計 約${totalMin}分`;
+    document.getElementById('prep-progress-text').textContent = `完了 ${doneCount} / ${totalCount}品`;
+    document.getElementById('prep-progress-bar').style.width = `${totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 100}%`;
+    const listEl = document.getElementById('prep-list');
+    if (!totalCount) { listEl.innerHTML = `<div class="card" style="text-align:center; padding:24px; color:var(--text-muted);">今週の献立に下味冷凍メニューがありません。<br>「⚙️ 設定」から下味冷凍の日数を増やせます。</div>`; return; }
+    listEl.innerHTML = prepEntries.map(({ r, slot, dow }) => {
+        const done = !!state.prepDone[r.id], p = r.prep;
+        return `
+            <div class="prep-card ${done ? 'done' : ''}">
+                <label class="prep-head">
+                    <input type="checkbox" class="ice-check" ${done ? 'checked' : ''} onchange="togglePrepDone('${r.id}')">
+                    <div style="flex:1; min-width:0;">
+                        <div style="display:flex; align-items:center; gap:6px; margin-bottom:2px;"><span class="pill pill-ice">${DAY_NAMES[dow]}曜（${slot + 1}日目）用</span><span class="sub-text" style="font-weight:700;">仕込み 約${p.prepTimeMin}分</span></div>
+                        <div style="font-size:14px; font-weight:800;" class="${done ? 'strike' : ''}">${escapeHtml(r.name.split('＆')[0])}</div>
+                    </div>
+                </label>
+                <div class="prep-body">
+                    <div><div style="font-size:12px; font-weight:800; color:var(--text-sub); margin-bottom:4px;">🥩 使う食材（袋に入れるもの）</div><div style="font-size:13px; font-weight:700;">${escapeHtml((p.bagIngredients || []).join(' ／ '))}</div></div>
+                    <div class="prep-seasoning-box"><div style="font-size:12px; font-weight:800; color:#92400E; margin-bottom:4px;">🧂 保存袋に入れる調味料</div><div style="display:flex; flex-wrap:wrap; gap:5px;">${(p.bagSeasonings || []).map(s => `<span style="background:#fff; border:1px solid #F3DFB6; padding:3px 8px; border-radius:6px; font-size:12px; font-weight:700;">${escapeHtml(s)}</span>`).join('')}</div></div>
+                    <div><div style="font-size:12px; font-weight:800; color:var(--text-sub); margin-bottom:5px;">📝 仕込み手順</div><ol style="padding-left:18px; font-size:12.5px; display:flex; flex-direction:column; gap:3px;">${(p.prepSteps || []).map(st => `<li>${escapeHtml(st)}</li>`).join('')}</ol></div>
+                    <div style="background:var(--ice-light); padding:8px 10px; border-radius:8px; font-size:11.5px; color:var(--ice-dark); font-weight:700;">🧊 ${escapeHtml(p.storageNote || '')} ｜ ${escapeHtml(p.thawTip || '')}</div>
+                </div>
+            </div>`;
+    }).join('');
+}
+function togglePrepDone(id) { if (state.prepDone[id]) delete state.prepDone[id]; else state.prepDone[id] = true; saveState(); renderPrepTab(); }
+function resetPrepChecks() { state.prepDone = {}; saveState(); renderPrepTab(); showToast('🔪 仕込みチェックを全解除しました'); }
+
+// =========================================================================
+// 8. TAB 3: 🛒 買い出し＆実費・調味料
+// =========================================================================
+function getAggregatedShoppingList() {
+    const map = new Map();
+    state.planIds.map(getRecipeById).filter(Boolean).forEach(r => {
+        (r.ingredients || []).forEach(ing => {
+            const key = `${ing.name}__${ing.unit}`;
+            if (map.has(key)) { const ex = map.get(key); ex.qty = Math.round((ex.qty + ing.qty) * 100) / 100; }
+            else map.set(key, { key, ...ing });
+        });
+    });
+    return Array.from(map.values());
+}
+function isInLeftovers(name) {
+    return [...state.leftovers, ...state.customLeftovers].some(l => l === 'きのこ' ? (name.includes('しめじ') || name.includes('えのき') || name.includes('まいたけ')) : name.includes(l));
+}
+function normalizeSeasoningName(raw) {
+    if (!raw) return null;
+    const s = raw.split(/[\s　]/)[0].replace(/（.*?）/g, '');
+    const map = [[/しょうゆ|醤油/,'しょうゆ（醤油）'],[/みりん/,'みりん'],[/^酒|料理酒/,'料理酒'],[/砂糖/,'砂糖'],[/^酢|穀物酢|米酢/,'酢'],[/片栗粉/,'片栗粉'],[/小麦粉/,'小麦粉'],[/パン粉/,'パン粉'],[/味噌|みそ/,'味噌'],[/めんつゆ/,'めんつゆ'],[/だし汁|だしの素/,'だしの素（だし汁）'],[/鶏がら|鶏ガラスープ/,'鶏がらスープの素'],[/コンソメ/,'コンソメ'],[/ケチャップ/,'ケチャップ'],[/マヨネーズ/,'マヨネーズ'],[/ごま油/,'ごま油'],[/サラダ油/,'サラダ油'],[/オリーブ油/,'オリーブ油'],[/オイスターソース/,'オイスターソース'],[/中濃ソース/,'中濃ソース'],[/バター/,'バター'],[/生姜|しょうが/,'おろし生姜（チューブ）'],[/にんにく/,'にんにくチューブ'],[/カレー粉/,'カレー粉'],[/塩麹/,'塩麹'],[/塩昆布/,'塩昆布'],[/ポン酢/,'ポン酢'],[/ごまだれ/,'ごまだれ'],[/焼肉のタレ/,'焼肉のタレ（甘口）'],[/梅チューブ/,'梅チューブ'],[/レモン汁/,'レモン汁'],[/はちみつ/,'はちみつ（または砂糖）'],[/すりごま/,'すりごま'],[/青のり/,'青のり'],[/かつお節/,'かつお節']];
+    for (const [re, label] of map) if (re.test(s)) return label;
+    return s;
+}
+function getAggregatedSeasonings() {
+    const counts = new Map();
+    state.planIds.map(getRecipeById).filter(Boolean).forEach(r => {
+        const set = new Set();
+        (r.seasonings || []).forEach(s => { const n = normalizeSeasoningName(s); if (n) set.add(n); });
+        if (r.prep && Array.isArray(r.prep.bagSeasonings)) r.prep.bagSeasonings.forEach(s => { const n = normalizeSeasoningName(s); if (n) set.add(n); });
+        set.forEach(name => counts.set(name, (counts.get(name) || 0) + 1));
+    });
+    return Array.from(counts.entries()).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+}
+function toggleSeasoningToBuy(name) { if (state.seasoningToBuy[name]) { delete state.seasoningToBuy[name]; delete state.seasoningBought[name]; } else state.seasoningToBuy[name] = true; saveState(); renderShoppingTab(); }
+function toggleSeasoningBought(name) { if (state.seasoningBought[name]) delete state.seasoningBought[name]; else state.seasoningBought[name] = true; saveState(); renderShoppingTab(); }
+
+function renderShoppingTab() {
+    const plan = state.planIds.map(getRecipeById).filter(Boolean);
+    updateBudgetUI('shop', plan.reduce((s, r) => s + r.cost, 0));
+    const body = document.getElementById('expense-panel-body'), lbl = document.getElementById('expense-toggle-label');
+    if (state.expensePanelOpen) { body.classList.remove('hidden'); lbl.textContent = '▲ 閉じる'; }
+    else { body.classList.add('hidden'); lbl.textContent = '▼ 入力・履歴を開く'; }
+    const expEl = document.getElementById('expense-list');
+    expEl.innerHTML = !state.expenses.length
+        ? `<div class="sub-text" style="text-align:center; padding:10px 0;">まだ記録がありません。買い物したら上から追記できます。</div>`
+        : state.expenses.map(ex => `<div class="row-between" style="padding:8px 0; border-bottom:1px dashed var(--border);"><div style="min-width:0; flex:1;"><span class="pill pill-gray" style="font-size:10px; margin-right:5px;">${escapeHtml(ex.date.slice(5).replace('-', '/'))}</span><span style="font-size:13px; font-weight:700;">${escapeHtml(ex.memo)}</span></div><div style="display:flex; align-items:center; gap:8px; flex-shrink:0;"><span style="font-size:14px; font-weight:800; color:var(--coral-dark);">¥${ex.amount.toLocaleString()}</span><button onclick="deleteExpense('${ex.id}')" style="font-size:11px; color:var(--text-muted); border:1px solid var(--border); border-radius:6px; padding:3px 7px;">削除</button></div></div>`).join('');
+
+    const items = getAggregatedShoppingList(), seasonings = getAggregatedSeasonings(), seasoningsToBuyList = seasonings.filter(s => state.seasoningToBuy[s.name]);
+    const total = items.length + state.customShopItems.length + seasoningsToBuyList.length;
+    const checked = items.filter(i => state.shopChecked[i.key]).length + state.customShopItems.filter(c => c.checked).length + seasoningsToBuyList.filter(s => state.seasoningBought[s.name]).length;
+    document.getElementById('shop-progress-pill').textContent = `購入済 ${checked} / ${total}`;
+
+    const aisles = [{ id:'野菜', label:'🥬 野菜・きのこ', cls:'head-veg' }, { id:'肉', label:'🥩 肉類', cls:'head-meat' }, { id:'魚', label:'🐟 魚・海産物', cls:'head-fish' }, { id:'卵・豆腐・乳', label:'🥚 卵・豆腐・乳製品', cls:'head-dairy' }, { id:'その他', label:'🥫 缶詰・乾物・その他', cls:'head-other' }];
+    let html = '';
+    aisles.forEach(a => {
+        const list = items.filter(i => i.aisle === a.id);
+        if (!list.length) return;
+        html += `<div class="shop-section"><div class="shop-head ${a.cls}"><span>${a.label}</span><span>${list.length}品</span></div><div>${list.map(item => {
+            const isCk = !!state.shopChecked[item.key], inFridge = isInLeftovers(item.name);
+            return `<label class="shop-row"><div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;"><input type="checkbox" class="big-check" ${isCk ? 'checked' : ''} onchange="toggleShopCheck('${escapeJsArg(item.key)}')"><div style="min-width:0;"><div style="font-size:14px; font-weight:700;" class="${isCk ? 'strike' : ''}">${escapeHtml(item.name)}</div>${inFridge ? `<span class="pill pill-amber" style="font-size:10px; margin-top:2px;">🏠 冷蔵庫にあり（要確認）</span>` : ''}</div></div><span style="font-size:14px; font-weight:800; color:var(--coral-dark); flex-shrink:0;" class="${isCk ? 'strike' : ''}">${formatNum(item.qty)}${escapeHtml(item.unit)}</span></label>`;
+        }).join('')}</div></div>`;
+    });
+    if (state.customShopItems.length > 0) {
+        html += `<div class="shop-section"><div class="shop-head head-custom"><span>🛍️ 追加メモ</span><span>${state.customShopItems.length}品</span></div><div>${state.customShopItems.map(c => `<div class="shop-row"><label style="display:flex; align-items:center; gap:10px; flex:1; cursor:pointer;"><input type="checkbox" class="big-check" ${c.checked ? 'checked' : ''} onchange="toggleCustomCheck('${c.id}')"><span style="font-size:14px; font-weight:700;" class="${c.checked ? 'strike' : ''}">${escapeHtml(c.text)}</span></label><button onclick="deleteCustomItem('${c.id}')" style="font-size:12px; color:var(--text-muted); padding:6px;">削除</button></div>`).join('')}</div></div>`;
+    }
+    document.getElementById('shopping-sections').innerHTML = html;
+
+    const sEl = document.getElementById('seasoning-section');
+    sEl.innerHTML = !seasonings.length ? '' : `<div class="shop-section"><div class="shop-head head-seasoning"><span>🧂 今週使う調味料（少なければ購入）</span><span>全${seasonings.length}種${seasoningsToBuyList.length > 0 ? ` / 買う${seasoningsToBuyList.length}` : ''}</span></div><div style="padding:8px 14px; background:#FFFBF5; border-bottom:1px solid var(--border-light); font-size:11px; color:var(--text-sub);">残量が少ないものだけ「🛒 買う」をタップすると買い物リスト＆LINE共有に追加されます。</div><div>${seasonings.map(s => {
+        const toBuy = !!state.seasoningToBuy[s.name], bought = !!state.seasoningBought[s.name], safeName = escapeJsArg(s.name);
+        return `<div class="shop-row" style="cursor:default;"><div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">${toBuy ? `<input type="checkbox" class="big-check" ${bought ? 'checked' : ''} onchange="toggleSeasoningBought('${safeName}')">` : `<span style="font-size:16px;">🧂</span>`}<div style="min-width:0;"><div style="font-size:13.5px; font-weight:700;" class="${toBuy && bought ? 'strike' : ''}">${escapeHtml(s.name)}</div><div class="sub-text">${s.count}品で使用</div></div></div><button onclick="toggleSeasoningToBuy('${safeName}')" class="seasoning-toggle-btn ${toBuy ? 'to-buy' : ''}">${toBuy ? '🛒 買う' : '🏠 在庫確認'}</button></div>`;
+    }).join('')}</div></div>`;
+}
+
+function toggleExpensePanel() { state.expensePanelOpen = !state.expensePanelOpen; saveState(); renderShoppingTab(); }
+function fillMemo(text) { const inp = document.getElementById('exp-memo'); if (inp) inp.value = text; }
+function addExpenseRecord(e) {
+    e.preventDefault();
+    const dateVal = document.getElementById('exp-date').value || getTodayStr();
+    const amount = parseInt((document.getElementById('exp-amount').value || '').replace(/[^0-9]/g, ''), 10);
+    if (!amount || amount <= 0) { showToast('⚠️ 正しい金額（数字）を入力してください'); return; }
+    const memo = (document.getElementById('exp-memo').value || '').trim() || '買い物';
+    state.expenses.unshift({ id:'exp_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), date:dateVal, amount, memo });
+    document.getElementById('exp-amount').value = ''; document.getElementById('exp-memo').value = '';
+    saveState(); renderAll(); showToast(`💰 ¥${amount.toLocaleString()} を追記しました！`);
+}
+function deleteExpense(id) { state.expenses = state.expenses.filter(ex => ex.id !== id); saveState(); renderAll(); showToast('🗑️ 買い物記録を削除しました'); }
+function handleClearExpensesClick() {
+    if (!state.expenses.length) { showToast('記録がありません'); return; }
+    const btn = document.getElementById('clear-exp-btn');
+    if (!clearExpConfirmArmed) {
+        clearExpConfirmArmed = true; if (btn) btn.textContent = 'もう一度押すと全削除';
+        showToast('⚠️ もう一度押すと今週の実費記録を全削除します');
+        setTimeout(() => { clearExpConfirmArmed = false; const b = document.getElementById('clear-exp-btn'); if (b) b.textContent = '今週の記録をクリア'; }, 4000);
+        return;
+    }
+    clearExpConfirmArmed = false; state.expenses = []; if (btn) btn.textContent = '今週の記録をクリア';
+    saveState(); renderAll(); showToast('🧾 今週の買い物記録をクリアしました');
+}
+function addCustomItem(e) {
+    e.preventDefault(); const inp = document.getElementById('custom-item-input'), text = inp.value.trim(); if (!text) return;
+    state.customShopItems.push({ id:'c_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), text, checked:false });
+    inp.value = ''; saveState(); renderShoppingTab(); showToast(`🛍️ 「${text}」を追加しました`);
+}
+function quickAddCustom(text) {
+    if (state.customShopItems.some(c => c.text === text && !c.checked)) { showToast(`🛍️ 「${text}」はすでにリストにあります`); return; }
+    state.customShopItems.push({ id:'c_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), text, checked:false });
+    saveState(); renderShoppingTab(); showToast(`🛍️ 「${text}」を追加しました`);
+}
+function toggleCustomCheck(id) { const item = state.customShopItems.find(c => c.id === id); if (item) { item.checked = !item.checked; saveState(); renderShoppingTab(); } }
+function deleteCustomItem(id) { state.customShopItems = state.customShopItems.filter(c => c.id !== id); saveState(); renderShoppingTab(); }
+function toggleShopCheck(key) { if (state.shopChecked[key]) delete state.shopChecked[key]; else state.shopChecked[key] = true; saveState(); renderShoppingTab(); }
+function resetShoppingChecks() { state.shopChecked = {}; state.seasoningBought = {}; state.customShopItems.forEach(c => c.checked = false); saveState(); renderShoppingTab(); showToast('🛒 買い出しチェックを全解除しました'); }
+
+function buildShareText() {
+    const onlyUn = document.getElementById('share-unchecked-only').checked;
+    const items = getAggregatedShoppingList().filter(i => !onlyUn || !state.shopChecked[i.key]);
+    const customs = state.customShopItems.filter(c => !onlyUn || !c.checked);
+    const seasoningsBuy = getAggregatedSeasonings().filter(s => state.seasoningToBuy[s.name] && (!onlyUn || !state.seasoningBought[s.name]));
+    const aisles = [{ id:'野菜', label:'【🥬 野菜・きのこ】' }, { id:'肉', label:'【🥩 肉類】' }, { id:'魚', label:'【🐟 魚・海産物】' }, { id:'卵・豆腐・乳', label:'【🥚 卵・豆腐・乳製品】' }, { id:'その他', label:'【🥫 缶詰・乾物・その他】' }];
+    let lines = [`🛒 今週の買い出しリスト（${SEASON_META[getActiveSeason()].short}）`];
+    aisles.forEach(a => { const list = items.filter(i => i.aisle === a.id); if (list.length) { lines.push('\n'+a.label); list.forEach(i => lines.push(`・${i.name} ${formatNum(i.qty)}${i.unit}${isInLeftovers(i.name) ? ' ※冷蔵庫確認' : ''}`)); } });
+    if (seasoningsBuy.length) { lines.push('\n【🧂 調味料（買い足し）】'); seasoningsBuy.forEach(s => lines.push(`・${s.name}（${s.count}品で使用）`)); }
+    if (customs.length) { lines.push('\n【🛍️ 追加メモ】'); customs.forEach(c => lines.push(`・${c.text}`)); }
+    return lines.join('\n');
+}
+function shareToLine() { window.open('https://line.me/R/msg/text/?' + encodeURIComponent(buildShareText()), '_blank'); }
+function copyShoppingText() { copyTextFallback(buildShareText(), '📋 買い出しリストをコピーしました！'); }
+
+// =========================================================================
+// 9. TAB 4: ⭐ お気入り・履歴
+// =========================================================================
+function toggleFavorite(id) {
+    const r = getRecipeById(id);
+    if (state.favorites.includes(id)) { state.favorites = state.favorites.filter(x => x !== id); showToast('☆ お気に入りから解除しました'); }
+    else { state.favorites.push(id); showToast(r && r.isAiGenerated ? '★ お気に入り＆自動作成の定番レパートリーに追加しました！' : '★ お気に入りに登録しました！'); }
+    saveState(); renderAll();
+}
+function saveCurrentToHistory(notify = true) {
+    if (!Array.isArray(state.planIds) || state.planIds.length !== 7) return;
+    const key = state.planIds.join(',');
+    if (state.history.length > 0 && state.history[0].planIds.join(',') === key) { if (notify) showToast('💾 現在の献立はすでに最新履歴に保存済みです'); return; }
+    state.history.unshift({ date: getTodayStr(), season: getActiveSeason(), planIds: [...state.planIds] });
+    if (state.history.length > 4) state.history = state.history.slice(0, 4);
+    saveState(); if (notify) { renderFavoritesTab(); showToast('💾 今週の献立を履歴に保存しました'); }
+}
+function restoreFromHistory(idx) {
+    const h = state.history[idx]; if (!h || !Array.isArray(h.planIds) || h.planIds.length !== 7) return;
+    state.planIds = [...h.planIds]; state.prepDone = {}; state.shopChecked = {};
+    saveState(); renderAll(); switchTab('menu'); showToast(`📜 ${h.date} の献立を復元しました`);
+}
+function clearHistory() { if (!state.history.length) { showToast('履歴はありません'); return; } state.history = []; saveState(); renderFavoritesTab(); showToast('📜 過去の献立履歴をクリアしました'); }
+
+function renderFavoritesTab() {
+    const favRecipes = state.favorites.map(getRecipeById).filter(Boolean);
+    const customFavCount = favRecipes.filter(r => r.isAiGenerated).length;
+    document.getElementById('fav-count').textContent = `${favRecipes.length}件（マイ定番 ${customFavCount}件）`;
+    const favEl = document.getElementById('favorites-list');
+    favEl.innerHTML = !favRecipes.length
+        ? `<div class="card" style="text-align:center; padding:20px; color:var(--text-muted);">まだお気に入りがありません。<br>献立カードの「☆」を押すと保存できます。</div>`
+        : favRecipes.map(r => `<div onclick="openRecipeModal('${r.id}', null)" class="card row-between" style="cursor:pointer; padding:12px;"><div style="min-width:0; flex:1; padding-right:8px;"><div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px;">${r.isAiGenerated ? `<span class="pill pill-ai" style="font-size:10px;">📚 マイ定番（自動作成OK）</span>` : ''}${renderRecipeClassificationPills(r, true)}</div><div style="font-size:13.5px; font-weight:800;">${escapeHtml(r.name)}</div><div class="sub-text">⏱${r.time}分 ｜ ¥${r.cost.toLocaleString()} ｜ 🧂塩分${r.salt}g</div></div><button onclick="event.stopPropagation(); toggleFavorite('${r.id}')" class="fav-btn on">★</button></div>`).join('');
+    const histEl = document.getElementById('history-list');
+    histEl.innerHTML = (!state.history || !state.history.length)
+        ? `<div class="card" style="text-align:center; padding:20px; color:var(--text-muted);">まだ履歴がありません。<br>献立を再作成または「💾 履歴保存」すると自動で記録されます。</div>`
+        : state.history.map((h, idx) => {
+            const names = h.planIds.map(id => { const r = getRecipeById(id); return r ? r.name.split('＆')[0] : ''; }).filter(Boolean);
+            const sMeta = SEASON_META[h.season] || SEASON_META.winter;
+            return `<div class="card"><div class="row-between" style="margin-bottom:6px;"><div style="display:flex; align-items:center; gap:6px;"><span class="pill pill-gray">${escapeHtml(h.date)}</span><span class="pill pill-green">${sMeta.label}</span></div><button onclick="restoreFromHistory(${idx})" class="pill pill-coral" style="padding:5px 10px;">この週を復元</button></div><div class="sub-text" style="line-height:1.6;">${names.map((n, i) => `${i + 1}日目：${escapeHtml(n)}`).join('<br>')}</div></div>`;
+        }).join('');
+}
+
+// =========================================================================
+// 10. TAB 5: ⚙️ 設定
+// =========================================================================
+function renderSettingsTab() {
+    const autoS = getAutoSeason();
+    const totalPool = getAllRecipesPool().length;
+    document.getElementById('settings-recipe-count').textContent = `収録レシピ ${RECIPES.length}品＋お気に入りAI定番（計${totalPool}品）`;
+    document.getElementById('pack-total-badge').textContent = `合計 ${RECIPES.length}品`;
+    document.getElementById('pack-status-list').innerHTML = LOADED_PACK_SUMMARY.map(p =>
+        `<span class="pill ${p.loaded ? 'pill-green' : 'pill-gray'}">${p.loaded ? '✅' : '⬜'} ${p.label}${p.loaded ? `(${p.count})` : '(未配置)'}</span>`
+    ).join('');
+
+    document.getElementById('auto-season-desc').textContent = `現在の月から自動判定：${SEASON_META[autoS].label}（${SEASON_META[autoS].desc}）`;
+    const seasonOpts = [{ id:'auto', label:`🔄 自動（${SEASON_META[autoS].short}）` }, { id:'spring', label:'🌸 春' }, { id:'summer', label:'🌻 夏' }, { id:'autumn', label:'🍁 秋' }, { id:'winter', label:'❄️ 冬' }];
+    document.getElementById('settings-season-chips').innerHTML = seasonOpts.map(o => `<button onclick="setSeasonMode('${o.id}')" class="chip-btn ${state.seasonMode === o.id ? 'active-green' : ''}">${o.label}</button>`).join('');
+    document.getElementById('settings-shopday-grid').innerHTML = DAY_NAMES.map((d, i) => `<button onclick="setShoppingDay(${i})" class="day-toggle-btn ${state.shoppingDay === i ? 'active-coral' : ''}">${d}</button>`).join('');
+    document.getElementById('start-same-btn').className = `seg-btn ${state.startTiming === 'same_day' ? 'active' : ''}`;
+    document.getElementById('start-next-btn').className = `seg-btn ${state.startTiming === 'next_day' ? 'active' : ''}`;
+    [2, 3, 4].forEach(n => { document.getElementById(`frozen-${n}-btn`).className = `seg-btn ${state.frozenDays === n ? 'active-ice' : ''}`; });
+    const midEnd = 7 - state.frozenDays;
+    document.getElementById('frozen-mapping-desc').textContent = `配置ルール：1〜2日目＝生魚・生鮮 ／ 3${midEnd > 3 ? `〜${midEnd}` : ''}日目＝冷蔵肉・豆腐 ／ ${midEnd + 1}〜7日目＝下味冷凍・缶詰`;
+    document.getElementById('setting-budget-input').value = state.budget || 15000;
+    const monToSun = [1, 2, 3, 4, 5, 6, 0];
+    document.getElementById('settings-busy-grid').innerHTML = monToSun.map(dow => `<button onclick="toggleBusyDay(${dow})" class="day-toggle-btn ${state.busyDays[dow] ? 'active-amber' : ''}">${DAY_NAMES[dow]}${state.busyDays[dow] ? '⚡' : ''}</button>`).join('');
+    const kOpts = [{ val:null, label:'設定なし' }, ...monToSun.map(d => ({ val:d, label:`${DAY_NAMES[d]}曜` }))];
+    document.getElementById('settings-kanitama-chips').innerHTML = kOpts.map(o => `<button onclick="setKanitamaDay(${o.val === null ? 'null' : o.val})" class="chip-btn ${state.kanitamaDay === o.val ? 'active-rose' : ''}">${o.label}</button>`).join('');
+
+    const keyInput = document.getElementById('setting-apikey-input'), keyBadge = document.getElementById('setting-apikey-badge');
+    if (keyInput && document.activeElement !== keyInput) keyInput.value = state.geminiApiKey || '';
+    if (keyBadge) { keyBadge.textContent = state.geminiApiKey ? '🔑 設定済み' : '未設定'; keyBadge.className = state.geminiApiKey ? 'pill pill-green' : 'pill pill-ai'; }
+
+    const allLeftOpts = [...DEFAULT_LEFTOVERS, ...state.customLeftovers];
+    document.getElementById('settings-leftovers').innerHTML = allLeftOpts.map(item => {
+        const active = state.leftovers.includes(item) || state.customLeftovers.includes(item);
+        return `<button onclick="toggleLeftover('${escapeJsArg(item)}')" class="chip-btn ${active ? 'active-green' : ''}">${active ? '✓ ' : ''}${escapeHtml(item)}</button>`;
+    }).join('');
+    document.getElementById('settings-allergens').innerHTML = ALLERGEN_LIST.map(a => {
+        const active = state.allergens.includes(a);
+        return `<button onclick="toggleAllergen('${a}')" class="chip-btn ${active ? 'active-rose' : ''}">${active ? '✕ ' : ''}${a}</button>`;
+    }).join('');
+    document.getElementById('opt-avoid-last').checked = state.avoidLastWeek;
+}
+
+function setSeasonMode(mode) { state.seasonMode = mode; saveState(); renderAll(); showToast('🌿 季節設定を変更しました'); }
+function setShoppingDay(day) { state.shoppingDay = day; saveState(); renderAll(); showToast(`🛒 買い出し曜日を「${DAY_NAMES[day]}曜」に設定しました`); }
+function setStartTiming(t) { state.startTiming = t; saveState(); renderAll(); showToast(t === 'same_day' ? '📅 買い出し当日スタートに変更' : '📅 買い出し翌日スタートに変更'); }
+function setFrozenDays(n) { state.frozenDays = n; saveState(); renderAll(); showToast(`❄️ 下味冷凍・日持ち枠を週${n}日に設定しました`); }
+function saveBudgetSetting() {
+    const val = parseInt((document.getElementById('setting-budget-input').value || '').replace(/[^0-9]/g, ''), 10);
+    if (!val || val < 3000) { showToast('⚠️ 3,000円以上の数字を入力してください'); return; }
+    state.budget = val; saveState(); renderAll(); showToast(`💴 週間予算を ¥${val.toLocaleString()} に保存しました`);
+}
+function toggleBusyDay(dow) { state.busyDays[dow] = !state.busyDays[dow]; saveState(); renderAll(); }
+function setKanitamaDay(dow) {
+    state.kanitamaDay = dow;
+    if (dow !== null && state.planIds.length === 7 && getRecipeById('m_all1')) {
+        for (let s = 0; s < 7; s++) { if (getCycleDayOfWeek(s) === dow) { state.planIds[s] = 'm_all1'; break; } }
+    }
+    saveState(); renderAll();
+    showToast(dow === null ? '🦀 かに玉の日固定を解除しました' : `🦀 ${DAY_NAMES[dow]}曜を「かに玉の日」に固定しました`);
+}
+function saveApiKeySetting() {
+    const k = (document.getElementById('setting-apikey-input').value || '').trim();
+    state.geminiApiKey = k; saveState(); renderSettingsTab();
+    showToast(k ? '🔑 Gemini APIキーをこの端末に保存しました' : 'キーを空にしました');
+}
+function clearApiKeySetting() { state.geminiApiKey = ''; saveState(); renderSettingsTab(); showToast('🗑️ APIキーを消去しました'); }
+function toggleLeftover(item) {
+    if (state.customLeftovers.includes(item)) state.customLeftovers = state.customLeftovers.filter(x => x !== item);
+    else if (state.leftovers.includes(item)) state.leftovers = state.leftovers.filter(x => x !== item);
+    else state.leftovers.push(item);
+    saveState(); renderAll();
+}
+function addCustomLeftover(e) {
+    e.preventDefault(); const inp = document.getElementById('custom-leftover-input'), val = inp.value.trim(); if (!val) return;
+    if (!state.customLeftovers.includes(val) && !state.leftovers.includes(val)) state.customLeftovers.push(val);
+    inp.value = ''; saveState(); renderAll(); showToast(`🥬 「${val}」を余り物に追加しました`);
+}
+function clearLeftovers() { state.leftovers = []; state.customLeftovers = []; saveState(); renderAll(); showToast('🥬 余り物をすべて解除しました'); }
+function toggleAllergen(a) {
+    if (state.allergens.includes(a)) state.allergens = state.allergens.filter(x => x !== a);
+    else state.allergens.push(a);
+    saveState(); renderSettingsTab();
+}
+function toggleAvoidLastWeek() { state.avoidLastWeek = document.getElementById('opt-avoid-last').checked; saveState(); }
+function applySettingsAndRegenerate() { generateWeeklyPlan(true); switchTab('menu'); }
+
+// =========================================================================
+// 11. レシピ詳細モーダル＆単日入れ替え
+// =========================================================================
+function openRecipeModal(id, slotIdx) {
+    const r = getRecipeById(id); if (!r) return;
+    const isSlot = slotIdx !== null && slotIdx !== undefined;
+    const badge = document.getElementById('modal-day-badge');
+    if (isSlot) {
+        const dow = getCycleDayOfWeek(slotIdx);
+        badge.textContent = `${DAY_NAMES[dow]}曜 ${slotIdx + 1}日目`;
+        badge.className = `day-badge ${dow === 6 ? 'day-sat' : dow === 0 ? 'day-sun' : 'day-weekday'}`;
+    } else { badge.textContent = '★ お気に入り'; badge.className = 'day-badge day-weekday'; }
+    document.getElementById('modal-meta').textContent = `⏱${r.time}分 / ¥${r.cost.toLocaleString()} / 🧂${r.salt}g`;
+    const favBtn = document.getElementById('modal-fav-btn');
+    const syncFavBtn = () => { const on = state.favorites.includes(r.id); favBtn.textContent = on ? '★' : '☆'; favBtn.className = `fav-btn ${on ? 'on' : 'off'}`; };
+    syncFavBtn();
+    favBtn.onclick = () => { toggleFavorite(r.id); syncFavBtn(); };
+
+    const sourcesHtml = Array.isArray(r.sources) && r.sources.length ? `<div class="card" style="padding:10px 12px;"><div style="font-size:12px; font-weight:800; color:#1D4ED8; margin-bottom:6px;">🌐 参考サイト</div><div style="display:flex; flex-wrap:wrap; gap:6px;">${r.sources.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="ai-source-link">🔗 ${escapeHtml(s.title || s.url)}</a>`).join('')}</div></div>` : '';
+    const prepHtml = r.isFrozenPrep && r.prep ? `<div class="card" style="border-color:#B6D9EA; background:var(--ice-light);"><div style="font-size:12.5px; font-weight:800; color:var(--ice-dark); margin-bottom:4px;">❄️ 下味冷凍ポイント（仕込み約${r.prep.prepTimeMin}分）</div><div style="font-size:12px; color:var(--ice-dark);"><strong>袋に入れる調味料：</strong>${escapeHtml((r.prep.bagSeasonings || []).join('、'))}<br><strong>解凍：</strong>${escapeHtml(r.prep.thawTip || '')}</div></div>` : '';
+
+    document.getElementById('modal-body').innerHTML = `
+        <div>
+            <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px;">${r.isAiGenerated ? `<span class="pill pill-ai">${r.isWebSearched ? '🌐 ネット×AI' : '🤖 AI提案'}</span>` : ''}${renderRecipeClassificationPills(r)}</div>
+            <h3 style="font-size:17px; font-weight:800; line-height:1.4;">${escapeHtml(r.name)}</h3>
+            <div class="sub-text" style="margin-top:4px;">目安栄養：約${r.kcal}kcal / 塩分約${r.salt}g（大人1人分目安）</div>
+        </div>
+        <div class="card" style="background:#FFFBF0; border-color:#F3DFB6;"><div style="font-size:12.5px; font-weight:800; color:#92400E; margin-bottom:4px;">👶 2歳・5歳向け取り分け＆減塩ポイント</div><div style="font-size:13px;">${escapeHtml(r.kidTip || '')}</div></div>
+        ${prepHtml}${sourcesHtml}
+        <div class="card"><div style="font-size:13.5px; font-weight:800; margin-bottom:8px;">🛒 材料（4人前・増量基準）</div>
+            <div style="display:flex; flex-direction:column; gap:6px;">${(r.ingredients || []).map(i => `<div class="row-between" style="padding:4px 0; border-bottom:1px dashed var(--border-light);"><span style="font-weight:700;">${escapeHtml(i.name)} <span class="pill pill-gray" style="font-size:10px;">${escapeHtml(i.aisle)}</span></span><span style="font-weight:800; color:var(--coral-dark);">${formatNum(i.qty)}${escapeHtml(i.unit)}</span></div>`).join('')}</div>
+        </div>
+        <div class="card"><div style="font-size:13.5px; font-weight:800; margin-bottom:8px;">🧂 調味料</div><div class="chip-wrap">${(r.seasonings || []).map(s => `<span class="pill pill-gray" style="padding:5px 9px; font-size:12px;">${escapeHtml(s)}</span>`).join('')}</div></div>
+        <div><div style="font-size:13.5px; font-weight:800; margin-bottom:8px;">🍳 作り方</div><div style="display:flex; flex-direction:column; gap:8px;">${(r.steps || []).map((st, idx) => `<div class="step-card"><span class="step-num">${idx + 1}</span><div style="font-size:13px; flex:1;">${escapeHtml(st)}</div></div>`).join('')}</div></div>`;
+
+    document.getElementById('modal-foot').innerHTML = isSlot
+        ? `<button onclick="swapSingleDay(${slotIdx})" class="btn-outline" style="flex:1;">🔄 この日を変更</button><button onclick="closeModal(); openAiModal(${slotIdx});" class="btn-ai" style="flex:1;">🤖 AI相談</button><button onclick="closeModal()" class="btn-primary" style="background:var(--text-main);">閉じる</button>`
+        : `<select id="fav-assign-slot" class="input-field" style="flex:1; min-height:42px; font-size:12.5px;">${[0,1,2,3,4,5,6].map(s => `<option value="${s}">${DAY_NAMES[getCycleDayOfWeek(s)]}曜（${s+1}日目）にセット</option>`).join('')}</select><button onclick="assignFavoriteToSlot('${r.id}')" class="btn-primary">セット</button><button onclick="closeModal()" class="btn-outline">閉じる</button>`;
+    document.getElementById('recipe-modal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+function closeModal() { document.getElementById('recipe-modal').classList.add('hidden'); document.body.style.overflow = ''; }
+function assignFavoriteToSlot(id) {
+    const sel = document.getElementById('fav-assign-slot'), slot = sel ? parseInt(sel.value, 10) : 0;
+    state.planIds[slot] = id; saveState(); renderAll(); closeModal(); switchTab('menu');
+    showToast(`📅 ${DAY_NAMES[getCycleDayOfWeek(slot)]}曜にお気に入りメニューをセットしました！`);
+}
+function swapSingleDay(slotIdx) {
+    const tier = getFreshnessTierForSlot(slotIdx), season = getActiveSeason(), used = new Set(state.planIds);
+    const pool = getAllRecipesPool().filter(isAllowedByAllergens);
+    let cand = pool.filter(r => !used.has(r.id) && r.freshness === tier && isSeasonMatch(r, season));
+    if (!cand.length) cand = pool.filter(r => !used.has(r.id) && r.freshness === tier);
+    if (!cand.length) cand = pool.filter(r => !used.has(r.id));
+    if (!cand.length) { showToast('入れ替え候補がありません'); return; }
+    const pick = cand[Math.floor(Math.random() * cand.length)];
+    state.planIds[slotIdx] = pick.id; saveState(); renderAll(); openRecipeModal(pick.id, slotIdx);
+    showToast(`🔄 ${DAY_NAMES[getCycleDayOfWeek(slotIdx)]}曜の献立を変更しました！`);
+}
+
+// =========================================================================
+// 12. 👨‍👩‍👧‍👦 家族端末同期（サーバーレス #sync=... ＋ 任意合言葉暗号化）
+// =========================================================================
+function bytesToBase64Url(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function base64UrlToBytes(str) {
+    const pad = str.length % 4 ? '='.repeat(4 - (str.length % 4)) : '';
+    const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/') + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+}
+function xorWithKey(bytes, pass) {
+    const keyBytes = new TextEncoder().encode(pass);
+    const out = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i++) {
+        out[i] = bytes[i] ^ keyBytes[i % keyBytes.length] ^ ((i * 31) & 0xff);
+    }
+    return out;
+}
+function encodeSyncData(pass) {
+    // APIキーは絶対に共有データに含めない
+    const shareState = { ...state, geminiApiKey: '' };
+    const payload = JSON.stringify({ v: 1, ts: getTodayStr(), st: shareState });
+    const rawBytes = new TextEncoder().encode(payload);
+    if (pass) return 'E1_' + bytesToBase64Url(xorWithKey(rawBytes, pass));
+    return 'P1_' + bytesToBase64Url(rawBytes);
+}
+function decodeSyncData(code, pass) {
+    const isEnc = code.startsWith('E1_');
+    const body = (code.startsWith('E1_') || code.startsWith('P1_')) ? code.slice(3) : code;
+    let bytes = base64UrlToBytes(body);
+    if (isEnc) {
+        if (!pass) throw new Error('合言葉が必要です');
+        bytes = xorWithKey(bytes, pass);
+    }
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || !parsed.st) throw new Error('データ形式エラー');
+    return parsed;
+}
+function getCurrentSyncUrl() {
+    const pass = (document.getElementById('sync-passphrase')?.value || '').trim();
+    const code = encodeSyncData(pass);
+    const base = window.location.href.split('#')[0];
+    return { url: `${base}#sync=${code}`, code, isEnc: !!pass };
+}
+function openSyncModal() {
+    document.getElementById('sync-import-input').value = '';
+    document.getElementById('sync-modal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    refreshSyncPreview();
+}
+function closeSyncModal() {
+    document.getElementById('sync-modal').classList.add('hidden');
+    document.body.style.overflow = '';
+}
+function refreshSyncPreview() {
+    try {
+        const { code, isEnc } = getCurrentSyncUrl();
+        document.getElementById('sync-size-info').textContent = `データ量：約${code.length}文字（${isEnc ? '🔒合言葉暗号化あり' : '暗号化なし'}）`;
+    } catch (e) {}
+}
+function copySyncUrl() { const { url } = getCurrentSyncUrl(); copyTextFallback(url, '🔗 家族同期リンクをコピーしました！'); }
+function copySyncCode() { const { code } = getCurrentSyncUrl(); copyTextFallback(code, '📋 同期コードをコピーしました！'); }
+function shareSyncToLine() {
+    const { url, isEnc } = getCurrentSyncUrl();
+    const msg = `🍳 今週の献立＆買い出しリストを共有します！\nリンクを開くとスマホに同期されます${isEnc ? '（合言葉あり）' : ''}。\n${url}`;
+    window.open('https://line.me/R/msg/text/?' + encodeURIComponent(msg), '_blank');
+}
+function mergeAiRecipes(existing, incoming) {
+    const map = new Map();
+    [...existing, ...incoming].forEach(r => { if (r && r.id) map.set(r.id, r); });
+    return Array.from(map.values()).slice(-50);
+}
+function importFromSyncInput() {
+    const raw = (document.getElementById('sync-import-input').value || '').trim();
+    if (!raw) { showToast('⚠️ 同期コードまたはURLを貼り付けてください'); return; }
+    const code = raw.includes('#sync=') ? raw.split('#sync=')[1].trim() : raw;
+    const pass = (document.getElementById('sync-passphrase').value || '').trim();
+    try {
+        const decoded = decodeSyncData(code, pass);
+        const keepKey = state.geminiApiKey || '';
+        const mergedAi = mergeAiRecipes(state.aiRecipes || [], decoded.st.aiRecipes || []);
+        state = { ...state, ...decoded.st, aiRecipes: mergedAi, geminiApiKey: keepKey };
+        saveState(); renderAll(); closeSyncModal();
+        showToast(`✅ 家族のデータを読み込みました（${decoded.ts || ''}）`);
+    } catch (e) { showToast('⚠️ 読み込み失敗：コードか合言葉を確認してください'); }
+}
+function checkIncomingSyncHash() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#sync=')) return;
+    const code = hash.slice(6).trim();
+    if (!code) return;
+    pendingIncomingHash = code;
+    const isEnc = code.startsWith('E1_');
+    const passBox = document.getElementById('sync-receive-pass-box'), metaEl = document.getElementById('sync-receive-meta');
+    if (isEnc) { passBox.classList.remove('hidden'); metaEl.textContent = '🔒 合言葉で保護された共有データです'; }
+    else {
+        passBox.classList.add('hidden');
+        try { const prev = decodeSyncData(code, ''); metaEl.textContent = `共有日時：${prev.ts || '最新'}（7日分の献立・買い出し・実費）`; }
+        catch (e) { metaEl.textContent = '共有データを受信しました'; }
+    }
+    document.getElementById('sync-receive-modal').classList.remove('hidden');
+}
+function acceptIncomingSync() {
+    if (!pendingIncomingHash) return;
+    const pass = (document.getElementById('sync-receive-pass').value || '').trim();
+    try {
+        const decoded = decodeSyncData(pendingIncomingHash, pass);
+        const keepKey = state.geminiApiKey || '';
+        const mergedAi = mergeAiRecipes(state.aiRecipes || [], decoded.st.aiRecipes || []);
+        state = { ...state, ...decoded.st, aiRecipes: mergedAi, geminiApiKey: keepKey };
+        saveState(); renderAll();
+        document.getElementById('sync-receive-modal').classList.add('hidden');
+        pendingIncomingHash = null;
+        if (window.history && window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        showToast('✅ 家族の献立・買い出しデータを同期しました！');
+    } catch (e) { showToast('⚠️ 合言葉が違うか、データが壊れています'); }
+}
+function declineIncomingSync() {
+    document.getElementById('sync-receive-modal').classList.add('hidden');
+    pendingIncomingHash = null;
+    if (window.history && window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+
+// =========================================================================
+// 13. 🤖 AI＆ネット検索相談機能（多様性アップ＋✕変更せず終了）
+// =========================================================================
+const AI_QUICK_CATEGORIES = {
+    lazy: { label: '🆘 手抜き', items: [
+        { label: '🍜 カップ麺＋栄養足し', prompt: '今日は限界なのでカップラーメンメインにしたい！2歳・5歳向けに減塩しつつ、ゆで卵や冷凍野菜・バナナなど現実的な栄養ちょい足し献立にして。' },
+        { label: '🛒 スーパーお惣菜アレンジ', prompt: 'スーパーのお惣菜（コロッケや焼き鳥、唐揚げなど）をメインに活用して、家ではカット野菜や簡単みそ汁だけ作る半分手作り献立にして。' },
+        { label: '🍚 炊飯器・レンジ放置', prompt: '火を使わずに炊飯器や電子レンジのほったらかしだけで完成する、4人分しっかり食べ応えのある簡単メニューをネットから探して。' },
+        { label: '🍳 ワンパン洗い物最小', prompt: 'フライパン1つで主菜も副菜も一緒に作れて洗い物が最小限になる超時短メニューを提案して。' }
+    ]},
+    save: { label: '💰 節約・栄養', items: [
+        { label: '🪙 一食700円以内', prompt: '4人分で食費700円以内に収まる超節約メニューを調べて！もやし・豆腐・厚揚げ・卵・鶏むね肉などでお腹いっぱいになる工夫をして。' },
+        { label: '🥗 野菜たっぷりチャージ', prompt: '最近野菜不足なので、2歳・5歳でもモリモリ食べられる味付けの「野菜たっぷりメニュー」をネット検索して提案して。' },
+        { label: '🐟 簡単お魚（骨なし/缶詰）', prompt: '骨取り魚や切り身、さば缶・ツナ缶などを使って15分以内で作れる、子どもが食べやすい簡単お魚メニューを提案して。' },
+        { label: '🥬 余り物を使い切り', prompt: '__LEFTOVERS__' }
+    ]},
+    vibe: { label: '🔥 新規・気分', items: [
+        { label: '🔥 バズり時短レシピ', prompt: 'SNSや料理サイトで話題のバズり時短レシピをネット検索して、4人分・2歳5歳向けの優しい味付けにアレンジして。' },
+        { label: '🎉 週末ご褒美・イベント', prompt: '週末に子どもが大喜びするおうちイベント系（手巻き風・ホットプレート風・唐揚げ系・おうちカフェ風など）の楽しい夕食にして。' },
+        { label: '❄️ 下味冷凍パック', prompt: '買い出し日に保存袋で仕込んでおけて、当日は解凍して焼くか煮るだけ（10〜15分）で完成する下味冷凍メニューを提案して。' },
+        { label: '🍜 麺類・どんぶり', prompt: 'うどん・焼きそば・パスタ・どんぶりなど、子どもが食べやすくてサッと作れる麺類または丼ものメニューにして。' }
+    ]},
+    kids: { label: '👶 子ども', items: [
+        { label: '👶 偏食対策・完食メニュー', prompt: '野菜嫌い・食べムラのある2歳・5歳でも完食しやすい工夫（みじん切り混ぜ込み・甘口・手づかみしやすい形状など）のレシピを探して。' },
+        { label: '🤧 風邪気味・消化◎', prompt: '子どもが風邪気味なので、胃腸に優しく消化が良くて体が温まるうどん・雑炊・あんかけ系のメニューにして。' },
+        { label: '🍲 切るだけ具だくさん鍋', prompt: 'お肉と野菜を切って鍋に入れるだけ！一汁一菜で栄養が完結して2歳・5歳も食べやすい具だくさん鍋・スープにして。' }
+    ]}
+};
+
+const AI_EXPLORE_ANGLES = [
+    '洋食・カフェ風ワンプレート','町中華の甘口定番','辛くない韓国・アジア家庭料理風','イタリアン・トマトやチーズ活用',
+    'ほっこり和食の炊き込み・煮物','揚げないカリッと焼き物・グリル系','フライパン蒸し・ホイル蒸し系',
+    'SNSで人気のアイデア時短おかず','麺類・丼・混ぜご飯系','世界のおうちごはん子ども向けアレンジ',
+    'ごま・のり・バターなど香り豊かな減塩レシピ','オーブン不要のグラタン・ドリア・とろみあん系'
+];
+
+function openAiModal(slotIdx) {
+    aiSelectedSlot = (slotIdx !== null && slotIdx !== undefined) ? slotIdx : 0;
+    aiDraftRecipe = null;
+    aiFallbackNotice = '';
+    document.getElementById('ai-error-box').classList.add('hidden');
+    document.getElementById('ai-result-box').classList.add('hidden');
+    document.getElementById('ai-result-box').innerHTML = '';
+    document.getElementById('ai-loading-box').classList.add('hidden');
+    document.getElementById('ai-web-search-toggle').checked = aiUseWebSearch;
+    updateAiButtonLabel();
+    renderAiSlotSelector();
+    renderAiQuickArea();
+    renderAiModalFooter();
+    document.getElementById('ai-modal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeAiModal() {
+    cancelAiRequest(true);
+    document.getElementById('ai-modal').classList.add('hidden');
+    document.body.style.overflow = '';
+}
+
+function toggleAiWebSearch(checked) { aiUseWebSearch = !!checked; updateAiButtonLabel(); }
+function updateAiButtonLabel() {
+    const btn = document.getElementById('ai-generate-btn');
+    if (btn) btn.textContent = aiUseWebSearch ? '🌐 ネット検索＆AIで献立を提案してもらう' : '✨ AIに献立を提案してもらう';
+}
+
+function renderAiSlotSelector() {
+    const grid = document.getElementById('ai-slot-grid');
+    grid.innerHTML = [0,1,2,3,4,5,6].map(slot => {
+        const dow = getCycleDayOfWeek(slot);
+        return `<button onclick="selectAiSlot(${slot})" class="day-toggle-btn ${aiSelectedSlot === slot ? 'active-ai' : ''}"><span>${DAY_NAMES[dow]}</span><span style="font-size:10px;">${slot + 1}日目</span></button>`;
+    }).join('');
+    const tier = getFreshnessTierForSlot(aiSelectedSlot);
+    const hintEl = document.getElementById('ai-slot-fresh-hint');
+    hintEl.textContent = tier === 'early' ? '🐟 生鮮OK（1〜2日目）' : tier === 'mid' ? '🥩 冷蔵推奨（3〜4日目）' : '❄️ 冷凍・日持ち推奨（後半）';
+    hintEl.className = `pill ${tier === 'early' ? 'pill-green' : tier === 'late' ? 'pill-ice' : 'pill-gray'}`;
+    const cur = getRecipeById(state.planIds[aiSelectedSlot]);
+    document.getElementById('ai-current-menu-box').textContent = cur ? `現在の献立：${cur.name}` : '現在の献立：未設定';
+}
+function selectAiSlot(slot) { aiSelectedSlot = slot; renderAiSlotSelector(); }
+
+function renderAiQuickArea() {
+    document.getElementById('ai-cat-tabs').innerHTML = Object.entries(AI_QUICK_CATEGORIES).map(([k, v]) =>
+        `<button type="button" onclick="setAiQuickCategory('${k}')" class="ai-cat-tab ${aiQuickCategory === k ? 'active' : ''}">${v.label}</button>`
+    ).join('');
+    const cat = AI_QUICK_CATEGORIES[aiQuickCategory] || AI_QUICK_CATEGORIES.lazy;
+    document.getElementById('ai-quick-chips').innerHTML = cat.items.map((item, idx) =>
+        `<button type="button" onclick="applyAiQuickPrompt('${aiQuickCategory}', ${idx})" class="chip-btn">${item.label}</button>`
+    ).join('');
+}
+function setAiQuickCategory(k) { aiQuickCategory = k; renderAiQuickArea(); }
+function applyAiQuickPrompt(catKey, idx) {
+    const item = AI_QUICK_CATEGORIES[catKey]?.items[idx];
+    if (!item) return;
+    const inp = document.getElementById('ai-prompt-input');
+    if (item.prompt === '__LEFTOVERS__') {
+        const allLeft = [...state.leftovers, ...state.customLeftovers];
+        inp.value = allLeft.length
+            ? `冷蔵庫に余っている「${allLeft.join('、')}」を優先的に使い切れる簡単メニューにしてください。`
+            : '冷蔵庫の定番残り野菜（キャベツ・大根・にんじん・もやしなど）を美味しく使い切れる簡単メニューにしてください。';
+    } else {
+        inp.value = item.prompt;
+    }
+    inp.focus();
+}
+
+function renderAiModalFooter() {
+    const foot = document.getElementById('ai-modal-foot');
+    if (aiDraftRecipe) {
+        foot.className = 'modal-foot modal-foot-col';
+        foot.innerHTML = `
+            <div class="modal-foot-row">
+                <button onclick="adoptAiRecipe(false)" class="btn-primary" style="flex:1; min-height:42px;">✅ この日に採用</button>
+                <button onclick="adoptAiRecipe(true)" class="btn-ai" style="flex:1.15; min-height:42px;">⭐ 採用＆定番追加</button>
+            </div>
+            <div class="modal-foot-row">
+                <button onclick="requestAiRecipe(true)" class="btn-outline" style="flex:1; min-height:40px;">🔄 別の案を検索</button>
+                <button onclick="closeAiModal()" class="btn-dismiss" style="flex:1; min-height:40px;">✕ 変更せず終了</button>
+            </div>`;
+    } else {
+        foot.className = 'modal-foot';
+        foot.innerHTML = `<button onclick="closeAiModal()" class="btn-dismiss" style="width:100%;">✕ 変更せず終了</button>`;
+    }
+}
+
+function cancelAiRequest(silent = false) {
+    if (aiAbortController) { try { aiAbortController.abort(); } catch (e) {} aiAbortController = null; }
+    aiIsLoading = false;
+    const btn = document.getElementById('ai-generate-btn');
+    if (btn) btn.disabled = false;
+    document.getElementById('ai-loading-box')?.classList.add('hidden');
+    if (!silent) showToast('検索をキャンセルしました');
+}
+
+async function requestAiRecipe(isRetry = false) {
+    if (aiIsLoading) return;
+    const promptText = (document.getElementById('ai-prompt-input').value || '').trim();
+    if (!promptText) { showToast('💬 ご要望や余っている食材を入力してください'); return; }
+
+    const apiKey = (state.geminiApiKey || '').trim();
+    // プレビュー環境以外でキー未設定ならわかりやすく案内
+    const isLocalOrGithub = window.location.protocol === 'file:' || window.location.hostname.includes('github.io') || window.location.hostname === 'localhost';
+    if (!apiKey && isLocalOrGithub) {
+        const errBox = document.getElementById('ai-error-box');
+        errBox.innerHTML = `<strong>🔑 Gemini APIキーが未設定です</strong><br>「⚙️ 設定」タブの「🤖 AI献立相談（Gemini APIキー）」にご自身の無料APIキーを入力して保存すると利用できます。`;
+        errBox.classList.remove('hidden');
+        return;
+    }
+
+    aiIsLoading = true;
+    aiFallbackNotice = '';
+    aiAbortController = new AbortController();
+    document.getElementById('ai-generate-btn').disabled = true;
+    document.getElementById('ai-error-box').classList.add('hidden');
+    document.getElementById('ai-loading-title').textContent = aiUseWebSearch
+        ? '🌐 Google検索＆AIで幅広いレシピを調査中...'
+        : '✨ AIで4人分の献立を作成中...';
+    document.getElementById('ai-loading-box').classList.remove('hidden');
+    if (!isRetry) {
+        aiDraftRecipe = null;
+        document.getElementById('ai-result-box').classList.add('hidden');
+        renderAiModalFooter();
+    }
+
+    const season = getActiveSeason();
+    const dow = getCycleDayOfWeek(aiSelectedSlot);
+    const tier = getFreshnessTierForSlot(aiSelectedSlot);
+    const otherMenus = state.planIds.map((id, i) => i === aiSelectedSlot ? null : getRecipeById(id)?.name).filter(Boolean);
+    const avoidTitles = [...otherMenus, ...aiRecentProposals].slice(-16);
+    const randomAngle = AI_EXPLORE_ANGLES[Math.floor(Math.random() * AI_EXPLORE_ANGLES.length)];
+
+    const systemPrompt = `あなたは4人家族（大人2人・5歳児・2歳児）向けの管理栄養士兼・家庭料理研究家です。
+ユーザーのご要望（予算指定・カップ麺・お惣菜・余り物・野菜たっぷり等）を最優先で叶え、実用的で美味しい夕食献立を1品提案してください。
+【基本条件】
+・現在の季節：${SEASON_META[season].label}（旬食材：${SEASON_META[season].desc}）
+・対象曜日：${DAY_NAMES[dow]}曜（買い出しから${aiSelectedSlot + 1}日目／鮮度目安：${tier === 'early' ? '生鮮OK' : tier === 'mid' ? '冷蔵推奨' : '下味冷凍または日持ち推奨'}）
+・避けるアレルギー/苦手食材：${state.allergens.length ? state.allergens.join('、') : 'なし'}
+・すでに今週入っている・直近で提案した料理（これらと絶対に被らない別ジャンル・別料理にしてください）：${avoidTitles.join(' / ')}
+・今回のバリエーション切り口ヒント（要望と矛盾しない範囲で参考に）：${randomAngle}
+・ボリューム：特に節約指定や軽食指定がなければ4人前たっぷり（魚4切れ／肉400〜500g目安）。予算指定（例:700円以内）やカップ麺指定があればユーザー要望を最優先。
+・出力は必ず以下のJSONオブジェクトのみ（前後の解説文やマークダウン記号は極力不要）：
+{
+  "name": "絵文字付きメニュー名（主菜＆副菜・汁物）",
+  "category": "meat または fish または tofu_egg または quick",
+  "seasons": ["all"] または ["spring"] 等（食材から自動判定）,
+  "freshness": "early または mid または late",
+  "isFrozenPrep": true または false,
+  "isQuick": true または false,
+  "cost": 整数（4人分目安円）,
+  "time": 整数（調理時間分）,
+  "kcal": 整数（大人1人目安kcal）,
+  "salt": 小数（大人1人目安塩分g）,
+  "kidTip": "2歳・5歳向けの取り分け・減塩・食べやすくするコツ（80文字程度）",
+  "allergens": ["該当アレルゲン"],
+  "ingredients": [{"name":"食材名","qty":数値,"unit":"単位","aisle":"野菜 または 肉 または 魚 または 卵・豆腐・乳 または その他"}],
+  "seasonings": ["しょうゆ 大さじ2"],
+  "steps": ["手順1","手順2","手順3"],
+  "prep": null または {"prepTimeMin":5,"bagIngredients":["鶏もも 500g"],"bagSeasonings":["しょうゆ 大さじ2"],"prepSteps":["切る","揉み込む","冷凍"],"storageNote":"冷凍で約3週間","thawTip":"前夜に冷蔵庫へ"}
+}`;
+
+    const userPrompt = `【ユーザーのご要望】\n${promptText}\n\n※前回の案やありきたりな定番（毎回同じ生姜焼きや麻婆等）に偏らず、ネット上の豊富なレシピの知恵も活かして魅力的な1品を提案してください。`;
+
+    try {
+        let result = null;
+        if (aiUseWebSearch) {
+            try {
+                result = await callGeminiApi(apiKey, systemPrompt, userPrompt, true, aiAbortController.signal);
+            } catch (searchErr) {
+                if (searchErr.name === 'AbortError') throw searchErr;
+                aiFallbackNotice = '※ネット検索が混み合っていたため、通常AIモードで幅広いレシピを提案しました。';
+                result = await callGeminiApi(apiKey, systemPrompt, userPrompt, false, aiAbortController.signal);
+            }
+        } else {
+            result = await callGeminiApi(apiKey, systemPrompt, userPrompt, false, aiAbortController.signal);
+        }
+
+        const parsed = extractJsonFromText(result.text);
+        const recipe = normalizeAiRecipe(parsed, result.sources, result.usedWebSearch);
+        aiDraftRecipe = recipe;
+        aiRecentProposals.push(recipe.name);
+        if (aiRecentProposals.length > 12) aiRecentProposals.shift();
+
+        renderAiDraftPreview(recipe);
+        renderAiModalFooter();
+    } catch (err) {
+        if (err.name === 'AbortError') return;
+        const errBox = document.getElementById('ai-error-box');
+        errBox.innerHTML = `<strong>⚠️ 提案の作成に失敗しました</strong><br>${escapeHtml(err.message || '通信エラーが発生しました。APIキーや通信状況をご確認のうえ再度お試しください。')}`;
+        errBox.classList.remove('hidden');
+    } finally {
+        aiIsLoading = false;
+        aiAbortController = null;
+        document.getElementById('ai-generate-btn').disabled = false;
+        document.getElementById('ai-loading-box').classList.add('hidden');
+    }
+}
+
+async function callGeminiApi(apiKey, systemPrompt, userPrompt, useSearch, signal) {
+    const model = 'gemini-3-flash-preview';
+    const baseUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const url = apiKey ? `${baseUrl}?key=${encodeURIComponent(apiKey)}` : baseUrl;
+
+    const body = {
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: { temperature: 1.05, topP: 0.95 }
+    };
+    if (useSearch) {
+        body.tools = [{ google_search: {} }];
+    } else {
+        body.generationConfig.responseMimeType = 'application/json';
+    }
+
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal
+    });
+    if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try { const j = await res.json(); if (j?.error?.message) detail = j.error.message; } catch (e) {}
+        throw new Error(detail);
+    }
+    const data = await res.json();
+    const cand = data?.candidates?.[0];
+    const text = (cand?.content?.parts || []).map(p => p.text || '').join('\n').trim();
+    if (!text) throw new Error('AIから空の応答が返されました');
+
+    const sources = [];
+    const chunks = cand?.groundingMetadata?.groundingChunks || [];
+    const seenUrls = new Set();
+    chunks.forEach(ch => {
+        const uri = ch?.web?.uri;
+        if (uri && !seenUrls.has(uri)) {
+            seenUrls.add(uri);
+            sources.push({ title: ch.web.title || '参考サイト', url: uri });
+        }
+    });
+    return { text, sources: sources.slice(0, 4), usedWebSearch: useSearch };
+}
+
+function extractJsonFromText(text) {
+    const cleaned = text.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+    const start = cleaned.indexOf('{'), end = cleaned.lastIndexOf('}');
+    if (start === -1 || end === -1 || end <= start) throw new Error('レシピデータの読み取りに失敗しました');
+    return JSON.parse(cleaned.slice(start, end + 1));
+}
+
+function normalizeAiRecipe(raw, sources, usedWebSearch) {
+    const validSeasons = ['spring', 'summer', 'autumn', 'winter', 'all'];
+    const seasons = Array.isArray(raw.seasons) && raw.seasons.length
+        ? raw.seasons.filter(s => validSeasons.includes(s))
+        : ['all'];
+    const validAisles = ['野菜', '肉', '魚', '卵・豆腐・乳', 'その他'];
+    const ingredients = Array.isArray(raw.ingredients) ? raw.ingredients.map(i => ({
+        name: String(i.name || '食材'),
+        qty: Number(i.qty) || 1,
+        unit: String(i.unit || '個'),
+        aisle: validAisles.includes(i.aisle) ? i.aisle : 'その他'
+    })) : [];
+    const isFrozen = !!raw.isFrozenPrep && !!raw.prep;
+    const time = Math.max(3, Math.min(90, parseInt(raw.time, 10) || 15));
+    return {
+        id: 'ai_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        name: String(raw.name || '🤖 AIおすすめ夕食'),
+        category: ['meat','fish','tofu_egg','quick'].includes(raw.category) ? raw.category : 'meat',
+        seasons: seasons.length ? seasons : ['all'],
+        freshness: ['early','mid','late'].includes(raw.freshness) ? raw.freshness : (isFrozen ? 'late' : getFreshnessTierForSlot(aiSelectedSlot)),
+        isFrozenPrep: isFrozen,
+        isQuick: raw.isQuick !== undefined ? !!raw.isQuick : time <= 15,
+        cost: Math.max(200, Math.min(5000, parseInt(raw.cost, 10) || 1200)),
+        time,
+        kcal: parseInt(raw.kcal, 10) || 600,
+        salt: Math.round((parseFloat(raw.salt) || 2.0) * 10) / 10,
+        kidTip: String(raw.kidTip || '2歳・5歳児向けに味付けを控えめにして取り分けます。'),
+        allergens: Array.isArray(raw.allergens) ? raw.allergens.map(String) : [],
+        ingredients,
+        seasonings: Array.isArray(raw.seasonings) ? raw.seasonings.map(String) : [],
+        steps: Array.isArray(raw.steps) && raw.steps.length ? raw.steps.map(String) : ['材料を切って加熱し、調味料で味付けする。'],
+        prep: isFrozen ? {
+            prepTimeMin: parseInt(raw.prep.prepTimeMin, 10) || 5,
+            bagIngredients: Array.isArray(raw.prep.bagIngredients) ? raw.prep.bagIngredients.map(String) : [],
+            bagSeasonings: Array.isArray(raw.prep.bagSeasonings) ? raw.prep.bagSeasonings.map(String) : [],
+            prepSteps: Array.isArray(raw.prep.prepSteps) ? raw.prep.prepSteps.map(String) : [],
+            storageNote: String(raw.prep.storageNote || '冷凍で約3週間保存OK'),
+            thawTip: String(raw.prep.thawTip || '前夜に冷蔵庫へ移して自然解凍')
+        } : null,
+        isAiGenerated: true,
+        isWebSearched: !!usedWebSearch,
+        sources: Array.isArray(sources) ? sources : []
+    };
+}
+
+function renderAiDraftPreview(r) {
+    const box = document.getElementById('ai-result-box');
+    const sourcesHtml = r.sources && r.sources.length
+        ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed #C7D2FE;"><div style="font-size:11px; font-weight:800; color:#1D4ED8; margin-bottom:4px;">🌐 参考にしたネット情報</div><div style="display:flex; flex-wrap:wrap; gap:5px;">${r.sources.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="ai-source-link">🔗 ${escapeHtml(s.title)}</a>`).join('')}</div></div>`
+        : '';
+    box.innerHTML = `
+        <div class="card" style="border:1.5px solid #A5B4FC; background:#FAFBFF;">
+            <div class="row-between" style="margin-bottom:6px;">
+                <div style="display:flex; flex-wrap:wrap; gap:4px;">
+                    <span class="pill pill-ai">${r.isWebSearched ? '🌐 ネット検索×AI提案' : '🤖 AI提案'}</span>
+                    ${renderRecipeClassificationPills(r, true)}
+                </div>
+                <button type="button" onclick="closeAiModal()" class="close-circle" style="width:30px; height:30px; font-size:13px;" title="変更せず終了">✕</button>
+            </div>
+            ${aiFallbackNotice ? `<div class="sub-text" style="color:#B45309; margin-bottom:6px;">${escapeHtml(aiFallbackNotice)}</div>` : ''}
+            <div style="font-size:16px; font-weight:800; margin-bottom:4px;">${escapeHtml(r.name)}</div>
+            <div class="sub-text" style="font-weight:700; margin-bottom:8px;">⏱ ${r.time}分 ｜ ¥${r.cost.toLocaleString()} ｜ 約${r.kcal}kcal ｜ 🧂塩分${r.salt}g</div>
+            <div style="background:#FFFBF0; border:1px solid #F3DFB6; border-radius:10px; padding:8px 10px; font-size:12px; margin-bottom:8px;">
+                <strong style="color:#92400E;">👶 幼児ポイント：</strong>${escapeHtml(r.kidTip)}
+            </div>
+            <div style="font-size:12px; font-weight:800; margin-bottom:4px;">🛒 主な材料（4人前）</div>
+            <div class="sub-text" style="margin-bottom:8px;">${r.ingredients.map(i => `${escapeHtml(i.name)} ${formatNum(i.qty)}${escapeHtml(i.unit)}`).join(' ／ ')}</div>
+            <div style="font-size:12px; font-weight:800; margin-bottom:4px;">🍳 作り方</div>
+            <ol style="padding-left:18px; font-size:12px; display:flex; flex-direction:column; gap:3px;">
+                ${r.steps.map(st => `<li>${escapeHtml(st)}</li>`).join('')}
+            </ol>
+            ${r.isFrozenPrep && r.prep ? `<div style="margin-top:8px; background:var(--ice-light); padding:8px 10px; border-radius:8px; font-size:11.5px; color:var(--ice-dark); font-weight:700;">❄️ 採用すると「🔪 仕込み」タブにも自動追加されます（仕込み約${r.prep.prepTimeMin}分）</div>` : ''}
+            ${sourcesHtml}
+        </div>`;
+    box.classList.remove('hidden');
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function adoptAiRecipe(addToFavorites) {
+    if (!aiDraftRecipe) return;
+    const recipe = aiDraftRecipe;
+    state.aiRecipes = state.aiRecipes || [];
+    state.aiRecipes.push(recipe);
+    if (addToFavorites && !state.favorites.includes(recipe.id)) {
+        state.favorites.push(recipe.id);
+    }
+    state.planIds[aiSelectedSlot] = recipe.id;
+
+    // 肥大化防止：現在献立にもお気に入りにも入っていない古いAIレシピを整理
+    const keepIds = new Set([...state.planIds, ...state.favorites]);
+    if (state.aiRecipes.length > 40) {
+        state.aiRecipes = state.aiRecipes.filter((r, idx) => keepIds.has(r.id) || idx >= state.aiRecipes.length - 15);
+    }
+
+    saveState();
+    renderAll();
+    closeAiModal();
+    const dowLabel = DAY_NAMES[getCycleDayOfWeek(aiSelectedSlot)];
+    showToast(addToFavorites
+        ? `⭐ ${dowLabel}曜に採用＆自動作成の定番レパートリーに追加しました！`
+        : `✅ ${dowLabel}曜の献立を変更しました（買い出し・調味料も連動済み）`);
+}
+
+// =========================================================================
+// 14. 共通ユーティリティ・分類バッジ・初期起動
+// =========================================================================
+function renderRecipeClassificationPills(r, compact = false) {
+    if (!r) return '';
+    const fs = compact ? 'font-size:10px;' : '';
+    const pills = [];
+    const seasons = Array.isArray(r.seasons) && r.seasons.length > 0 ? r.seasons : ['all'];
+    if (seasons.includes('all')) pills.push(`<span class="pill pill-gray" style="${fs}">🌿 通年</span>`);
+    else seasons.forEach(s => { if (SEASON_META[s]) pills.push(`<span class="pill pill-green" style="${fs}">${SEASON_META[s].label}</span>`); });
+    if (r.isFrozenPrep) pills.push(`<span class="pill pill-ice" style="${fs}">❄️ 下味冷凍</span>`);
+    else if (r.freshness === 'early') pills.push(`<span class="pill pill-green" style="${fs}">🐟 生鮮(1〜2日目)</span>`);
+    else if (r.freshness === 'mid') pills.push(`<span class="pill pill-gray" style="${fs}">🥩 冷蔵(3〜4日目)</span>`);
+    else if (r.freshness === 'late') pills.push(`<span class="pill pill-ice" style="${fs}">🥫 日持ち(4〜7日目)</span>`);
+    if (r.isQuick) pills.push(`<span class="pill pill-amber" style="${fs}">⚡ 時短</span>`);
+    return pills.join('');
+}
+
+function copyTextFallback(text, okMsg) {
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => legacyCopyText(text, okMsg));
+    } else {
+        legacyCopyText(text, okMsg);
+    }
+}
+function legacyCopyText(text, okMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast(okMsg); }
+    catch (e) { showToast('⚠️ コピーに失敗しました'); }
+    document.body.removeChild(ta);
+}
+
+function escapeHtml(str) {
+    return String(str == null ? '' : str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function escapeJsArg(str) {
+    return String(str == null ? '' : str).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function formatNum(num) {
+    const n = Number(num);
+    if (!Number.isFinite(n)) return '0';
+    return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
+}
+function showToast(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+window.addEventListener('hashchange', checkIncomingSyncHash);
+window.onload = function () { loadState(); };
+</script>
+</body>
+</html>
